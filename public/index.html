@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contract Management System (CMS)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <script src="/assets/app.js"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased" x-data="cmsApp" x-cloak>
+
+  <!-- Global Toast -->
+  <div x-show="toast.show" x-transition class="fixed top-4 right-4 z-50 max-w-md px-4 py-3 rounded-lg shadow-lg text-sm font-medium text-white"
+       :class="toast.type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'" role="alert">
+    <span x-text="toast.message"></span>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div x-show="loading" class="min-h-screen flex items-center justify-center">
+    <div class="text-slate-500 text-sm font-medium">Loading Contract Management System...</div>
+  </div>
+
+  <!-- LOGIN SCREEN -->
+  <div x-show="!loading && !user" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950">
+    <div class="w-full max-w-4xl grid md:grid-cols-2 bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div class="p-8 bg-slate-900 text-white flex flex-col justify-between">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-200 text-xs font-semibold mb-6">
+            CMS • Indian Compliance Ready
+          </div>
+          <h1 class="text-2xl font-bold tracking-tight">Contract Management System</h1>
+          <p class="mt-3 text-sm text-slate-300 leading-relaxed">
+            Centralized contract intake, drafting, version locking, configurable approvals, e-stamp &amp; signature tracking, automated notice alerts, and tamper-evident audit trails.
+          </p>
+        </div>
+        <div class="mt-8 border-t border-slate-700 pt-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Quick Demo Sign-In (Click a Role)</p>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button type="button" @click="login('admin@company.in','Admin@123')" class="text-left px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+              <div class="font-semibold text-white">Admin</div>
+              <div class="text-slate-400">admin@company.in</div>
+            </button>
+            <button type="button" @click="login('legal@company.in','Legal@123')" class="text-left px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+              <div class="font-semibold text-white">Legal</div>
+              <div class="text-slate-400">legal@company.in</div>
+            </button>
+            <button type="button" @click="login('sales@company.in','Sales@123')" class="text-left px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+              <div class="font-semibold text-white">Requester</div>
+              <div class="text-slate-400">sales@company.in</div>
+            </button>
+            <button type="button" @click="login('finance@company.in','Finance@123')" class="text-left px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+              <div class="font-semibold text-white">Finance Approver</div>
+              <div class="text-slate-400">finance@company.in</div>
+            </button>
+            <button type="button" @click="login('cfo@company.in','Cfo@1234')" class="text-left px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+              <div class="font-semibold text-white">CFO Approver</div>
+              <div class="text-slate-400">cfo@company.in</div>
+            </button>
+            <button type="button" @click="login('auditor@company.in','Auditor@123')" class="text-left px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+              <div class="font-semibold text-white">Auditor</div>
+              <div class="text-slate-400">auditor@company.in</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-8 flex flex-col justify-center">
+        <h2 class="text-xl font-bold text-slate-900">Sign in to your workspace</h2>
+        <p class="text-sm text-slate-500 mt-1">Use your corporate email and password.</p>
+
+        <form @submit.prevent="login()" class="mt-6 space-y-4">
+          <div>
+            <label for="login-email" class="block text-sm font-medium text-slate-700">Email</label>
+            <input id="login-email" type="email" required x-model="loginForm.email"
+                   class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                   placeholder="you@company.in" />
+          </div>
+          <div>
+            <label for="login-password" class="block text-sm font-medium text-slate-700">Password</label>
+            <input id="login-password" type="password" required x-model="loginForm.password"
+                   class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                   placeholder="••••••••" />
+          </div>
+          <div x-show="loginError" class="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-2.5" x-text="loginError"></div>
+          <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">
+            Sign In
+          </button>
+        </form>
+        <div class="mt-4 flex items-center justify-between text-xs text-slate-500">
+          <button type="button" @click="showResetModal = true" class="text-indigo-600 hover:underline">Forgot password?</button>
+          <span>Role-based &amp; File-stored</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Password Reset Modal -->
+  <div x-show="showResetModal" class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="text-lg font-bold">Reset Password</h3>
+      <p class="text-xs text-slate-500 mt-1">Request a 15-minute reset token and set a new password.</p>
+      <div class="mt-4 space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Account Email</label>
+          <div class="flex gap-2 mt-1">
+            <input type="email" x-model="resetForm.email" class="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm" placeholder="user@company.in" />
+            <button type="button" @click="requestPasswordReset()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-medium">Send Token</button>
+          </div>
+        </div>
+        <div x-show="resetForm.demoToken" class="p-2 rounded bg-amber-50 border border-amber-200 text-xs text-amber-900 break-all">
+          SMTP disabled in demo — token prefilled: <span class="font-mono" x-text="resetForm.demoToken"></span>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Reset Token</label>
+          <input type="text" x-model="resetForm.token" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700">New Password (min 8 chars, letter + number)</label>
+          <input type="password" x-model="resetForm.newPassword" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" @click="showResetModal = false" class="px-3 py-1.5 rounded-lg border text-sm">Cancel</button>
+        <button type="button" @click="confirmPasswordReset()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-sm font-medium">Update Password</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div x-show="!loading && user" class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- Sidebar -->
+    <aside class="w-full md:w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col">
+      <div class="p-4 flex items-center justify-between border-b border-slate-800">
+        <div>
+          <div class="font-bold text-white tracking-tight">Contract MS</div>
+          <div class="text-xs text-slate-400" x-text="user?.entity || 'Enterprise CLM'"></div>
+        </div>
+        <button type="button" @click="mobileMenuOpen = !mobileMenuOpen" class="md:hidden px-2 py-1 rounded bg-slate-800 text-xs">Menu</button>
+      </div>
+
+      <nav class="p-3 space-y-1 flex-1" :class="mobileMenuOpen ? 'block' : 'hidden md:block'">
+        <button type="button" @click="navigate('dashboard')" :class="page==='dashboard' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between">
+          <span>Dashboard</span>
+        </button>
+        <button type="button" @click="navigate('repository')" :class="page==='repository' || page==='detail' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between">
+          <span>Contract Repository</span>
+        </button>
+        <button type="button" x-show="['Admin','Legal','Requester'].includes(user?.role)" @click="navigate('intake')" :class="page==='intake' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium">
+          + New Contract Request
+        </button>
+        <button type="button" @click="navigate('approvals')" :class="page==='approvals' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-between">
+          <span>Approval Inbox</span>
+          <span x-show="approvalsQueue.myPending.length > 0" class="px-2 py-0.5 text-xs rounded-full bg-amber-500 text-slate-950 font-bold" x-text="approvalsQueue.myPending.length"></span>
+        </button>
+        <button type="button" @click="navigate('templates')" :class="page==='templates' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium">
+          Templates &amp; Clauses
+        </button>
+        <button type="button" @click="navigate('counterparties')" :class="page==='counterparties' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium">
+          Counterparties
+        </button>
+        <button type="button" @click="navigate('reports')" :class="page==='reports' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium">
+          Compliance &amp; Reports
+        </button>
+        <button type="button" x-show="['Admin','Legal'].includes(user?.role)" @click="navigate('import')" :class="page==='import' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium">
+          Legacy Bulk Import
+        </button>
+        <button type="button" @click="navigate('admin')" :class="page==='admin' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium">
+          Admin, Audit &amp; Rules
+        </button>
+      </nav>
+
+      <div class="p-3 border-t border-slate-800 text-xs">
+        <div class="font-semibold text-white" x-text="user?.name"></div>
+        <div class="text-slate-400" x-text="`${user?.role} • ${user?.department}`"></div>
+        <button type="button" @click="logout()" class="mt-2 w-full py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="bg-white border-b border-slate-200 px-4 md:px-6 py-3 flex items-center justify-between gap-4">
+        <div class="flex-1 max-w-md">
+          <form @submit.prevent="navigate('repository')">
+            <input type="search" x-model="filters.q" placeholder="Quick search contracts, parties, GSTIN, or clause text..."
+                   class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none" />
+          </form>
+        </div>
+        <div class="flex items-center gap-3 relative">
+          <button type="button" @click="notifOpen = !notifOpen" class="relative px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-sm">
+            Alerts
+            <span x-show="unreadCount > 0" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-rose-600 text-white font-semibold" x-text="unreadCount"></span>
+          </button>
+
+          <!-- Notifications Popover -->
+          <div x-show="notifOpen" @click.outside="notifOpen = false" class="absolute right-0 top-11 w-80 md:w-96 bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-3">
+            <div class="flex items-center justify-between pb-2 border-b">
+              <span class="text-sm font-semibold">Notifications</span>
+              <button type="button" @click="markAllNotificationsRead()" class="text-xs text-indigo-600 hover:underline">Mark all read</button>
+            </div>
+            <div class="max-h-72 overflow-y-auto divide-y">
+              <template x-if="notifications.length === 0">
+                <p class="py-6 text-center text-xs text-slate-500">No notifications yet.</p>
+              </template>
+              <template x-for="n in notifications" :key="n.id">
+                <div class="py-2.5 text-xs" :class="n.read ? 'opacity-60' : 'font-medium'">
+                  <div class="text-slate-900" x-text="n.title"></div>
+                  <div class="text-slate-600 mt-0.5" x-text="n.message"></div>
+                  <div class="text-slate-400 mt-0.5" x-text="n.createdAt.slice(0,16).replace('T',' ')"></div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="p-4 md:p-6 flex-1 space-y-6">
+
+        <!-- 1. DASHBOARD -->
+        <section x-show="page === 'dashboard'" class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-bold">Executive Dashboard</h1>
+              <p class="text-sm text-slate-500">Portfolio overview, pending approvals, and upcoming notice deadlines.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" x-show="['Admin','Legal'].includes(user?.role)" @click="runLifecycleSweep()" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold">
+                Run Alert &amp; Expiry Sweep
+              </button>
+              <button type="button" x-show="['Admin','Legal','Requester'].includes(user?.role)" @click="navigate('intake')" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+                + New Contract Request
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+              <div class="text-xs font-medium text-slate-500">Visible Contracts</div>
+              <div class="text-2xl font-bold mt-1" x-text="dashboard.totalVisible"></div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+              <div class="text-xs font-medium text-slate-500">Active Contract Value</div>
+              <div class="text-2xl font-bold mt-1 text-emerald-700" x-text="formatInr(dashboard.activeTotalValue)"></div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+              <div class="text-xs font-medium text-slate-500">My Pending Approvals</div>
+              <div class="text-2xl font-bold mt-1 text-purple-700" x-text="dashboard.myPendingApprovals"></div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200">
+              <div class="text-xs font-medium text-slate-500">Expiring Soon</div>
+              <div class="text-2xl font-bold mt-1 text-orange-600" x-text="dashboard.expiringSoon.length"></div>
+            </div>
+          </div>
+
+          <div class="grid lg:grid-cols-2 gap-6">
+            <div class="bg-white p-5 rounded-xl border border-slate-200">
+              <h2 class="text-sm font-bold mb-3">Contracts by Status</h2>
+              <div class="space-y-2">
+                <template x-for="[status, count] in Object.entries(dashboard.byStatus || {})" :key="status">
+                  <div class="flex items-center justify-between text-sm">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-medium" :class="statusBadgeClass(status)" x-text="status"></span>
+                    <span class="font-semibold" x-text="count"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200">
+              <h2 class="text-sm font-bold mb-3">Expiring &amp; Notice Deadlines</h2>
+              <template x-if="dashboard.expiringSoon.length === 0">
+                <p class="text-sm text-slate-500">No contracts currently in Expiring window.</p>
+              </template>
+              <div class="divide-y">
+                <template x-for="item in dashboard.expiringSoon" :key="item.id">
+                  <div class="py-2.5 flex items-center justify-between gap-2 text-sm">
+                    <div>
+                      <button type="button" @click="openContract(item.id)" class="font-semibold text-indigo-600 hover:underline" x-text="`${item.referenceId} • ${item.title}`"></button>
+                      <div class="text-xs text-slate-500" x-text="`Notice by ${item.noticeDeadlineDate || '-'} • Ends ${item.endDate} (${item.renewalType})`"></div>
+                    </div>
+                    <button type="button" @click="openContract(item.id)" class="px-2.5 py-1 rounded border text-xs">Open</button>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. REPOSITORY -->
+        <section x-show="page === 'repository'" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-bold">Contract Repository</h1>
+              <p class="text-sm text-slate-500">Search across metadata, GSTIN/PAN, and full extracted document text.</p>
+            </div>
+            <div class="flex gap-2">
+              <a href="/api/reports/export.csv" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold">Export CSV</a>
+              <button type="button" x-show="['Admin','Legal','Requester'].includes(user?.role)" @click="navigate('intake')" class="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold">+ New Request</button>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+            <div class="flex flex-wrap gap-2">
+              <span class="text-xs font-semibold text-slate-500 self-center">Saved views:</span>
+              <template x-for="sv in savedViews" :key="sv.label">
+                <button type="button" @click="applySavedView(sv)" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-indigo-100 text-xs font-medium" x-text="sv.label"></button>
+              </template>
+              <button type="button" @click="filters={q:'',status:'',type:'',department:'',includeArchived:false}; loadContracts()" class="px-2.5 py-1 rounded-full bg-slate-50 border text-xs">Reset</button>
+            </div>
+
+            <div class="grid md:grid-cols-5 gap-3">
+              <input type="text" x-model="filters.q" @input.debounce.300ms="loadContracts()" placeholder="Keyword, ID, party, clause..." class="md:col-span-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+              <select x-model="filters.status" @change="loadContracts()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                <option value="">All Statuses</option>
+                <option>Draft</option>
+                <option>Request Submitted</option>
+                <option>In Drafting</option>
+                <option>In Review and Negotiation</option>
+                <option>In Approval</option>
+                <option>Approved</option>
+                <option>Sent for Signature</option>
+                <option>Executed (Active)</option>
+                <option>Expiring</option>
+                <option>Renewed</option>
+                <option>Expired</option>
+                <option>Terminated</option>
+                <option>Rejected</option>
+              </select>
+              <select x-model="filters.type" @change="loadContracts()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                <option value="">All Types</option>
+                <template x-for="t in masters.contractTypes" :key="t"><option :value="t" x-text="t"></option></template>
+              </select>
+              <select x-model="filters.department" @change="loadContracts()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+                <option value="">All Departments</option>
+                <template x-for="d in masters.departments" :key="d"><option :value="d" x-text="d"></option></template>
+              </select>
+            </div>
+            <div x-show="['Admin','Auditor'].includes(user?.role)" class="text-xs">
+              <label class="inline-flex items-center gap-2">
+                <input type="checkbox" x-model="filters.includeArchived" @change="loadContracts()" /> Include Archived Contracts
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-4 py-3">Reference</th>
+                  <th class="px-4 py-3">Title &amp; Counterparty</th>
+                  <th class="px-4 py-3">Type</th>
+                  <th class="px-4 py-3">Value</th>
+                  <th class="px-4 py-3">End / Notice</th>
+                  <th class="px-4 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y">
+                <template x-if="contracts.length === 0">
+                  <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">No contracts match your filters.</td></tr>
+                </template>
+                <template x-for="c in contracts" :key="c.id">
+                  <tr class="hover:bg-slate-50 cursor-pointer" @click="openContract(c.id)">
+                    <td class="px-4 py-3 font-mono text-xs font-semibold text-indigo-700">
+                      <span x-text="c.referenceId"></span>
+                      <span x-show="c.confidentiality === 'Confidential'" class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px]">CONF</span>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="font-semibold text-slate-900" x-text="c.title"></div>
+                      <div class="text-xs text-slate-500" x-text="c.counterpartyName || 'No counterparty'"></div>
+                    </td>
+                    <td class="px-4 py-3 text-xs" x-text="c.type"></td>
+                    <td class="px-4 py-3 font-medium" x-text="formatInr(c.value, c.currency)"></td>
+                    <td class="px-4 py-3 text-xs text-slate-600">
+                      <div x-text="c.endDate || '-'"></div>
+                      <div class="text-slate-400" x-show="c.noticeDeadlineDate" x-text="`Notice: ${c.noticeDeadlineDate}`"></div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-medium" :class="statusBadgeClass(c.status)" x-text="c.status"></span>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 3. NEW CONTRACT INTAKE -->
+        <section x-show="page === 'intake'" class="max-w-4xl space-y-6">
+          <div>
+            <h1 class="text-xl font-bold">New Contract Request</h1>
+            <p class="text-sm text-slate-500">Raise a contract request, select an optional approved template, or save as a draft.</p>
+          </div>
+
+          <div class="bg-white p-6 rounded-xl border border-slate-200 space-y-4">
+            <div class="grid md:grid-cols-2 gap-4">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700">Contract Title *</label>
+                <input type="text" x-model="intake.title" placeholder="e.g., Annual Cloud Infrastructure MSA" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700">Contract Type *</label>
+                <select x-model="intake.type" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                  <template x-for="t in masters.contractTypes" :key="t"><option :value="t" x-text="t"></option></template>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700">Counterparty</label>
+                <select x-model="intake.counterpartyId" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                  <option value="">-- Select Counterparty --</option>
+                  <template x-for="cp in counterparties" :key="cp.id">
+                    <option :value="cp.id" x-text="`${cp.name} (${cp.gstin || cp.pan || cp.type})`"></option>
+                  </template>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700">Contract Value</label>
+                <input type="number" min="0" x-model="intake.value" placeholder="1500000" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700">Currency</label>
+                <select x-model="intake.currency" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                  <template x-for="cur in masters.currencies" :key="cur"><option :value="cur" x-text="cur"></option></template>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700">Start Date</label>
+                <input type="date" x-model="intake.startDate" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700">End Date</label>
+                <input type="date" x-model="intake.endDate" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700">Renewal Type</label>
+                <select x-model="intake.renewalType" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                  <option>Fixed</option>
+                  <option>Auto-renew</option>
+                  <option>Evergreen</option>
+                  <option>One-time</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700">Notice Period (Days)</label>
+                <input type="number" min="0" x-model="intake.noticePeriodDays" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700">Department</label>
+                <select x-model="intake.department" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                  <template x-for="d in masters.departments" :key="d"><option :value="d" x-text="d"></option></template>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700">Confidentiality Level</label>
+                <select x-model="intake.confidentiality" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                  <option value="Standard">Standard (Internal)</option>
+                  <option value="Restricted">Restricted (Departmental)</option>
+                  <option value="Confidential">Confidential (Named-only)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700">Governing Law</label>
+                <input type="text" x-model="intake.governingLaw" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700">Jurisdiction &amp; Arbitration Seat</label>
+                <div class="grid grid-cols-2 gap-2 mt-1">
+                  <input type="text" x-model="intake.jurisdiction" placeholder="Jurisdiction" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                  <input type="text" x-model="intake.arbitrationSeat" placeholder="Arbitration seat" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+              </div>
+              <div class="md:col-span-2 flex flex-wrap gap-6 text-xs pt-1">
+                <label class="inline-flex items-center gap-2">
+                  <input type="checkbox" x-model="intake.personalDataFlag" /> Processes Personal Data (DPDP Act 2023)
+                </label>
+                <label class="inline-flex items-center gap-2">
+                  <input type="checkbox" x-model="intake.dpaAttached" /> Data Processing Addendum (DPA) Included
+                </label>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700">Business Summary / Scope</label>
+                <textarea rows="3" x-model="intake.description" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Describe commercial scope, deliverables, and urgency..."></textarea>
+              </div>
+
+              <!-- Optional Template Pre-fill -->
+              <div class="md:col-span-2 border-t pt-4">
+                <label class="block text-xs font-semibold text-slate-700">Generate Draft from Approved Template (Optional)</label>
+                <div class="flex flex-wrap gap-2 mt-1">
+                  <select x-model="intake.templateId" @change="renderTemplatePreview()" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">-- No template --</option>
+                    <template x-for="tpl in templates.filter(t => t.status === 'Published')" :key="tpl.id">
+                      <option :value="tpl.id" x-text="`${tpl.name} (v${tpl.version})`"></option>
+                    </template>
+                  </select>
+                  <button type="button" x-show="templatePreview" @click="downloadTemplateDraft()" class="px-3 py-2 rounded-lg border text-xs font-semibold">Download Draft</button>
+                </div>
+                <pre x-show="templatePreview" class="mt-3 p-3 bg-slate-50 border rounded-lg text-xs whitespace-pre-wrap font-mono" x-text="templatePreview"></pre>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-3 pt-4 border-t">
+              <button type="button" @click="submitIntake(true)" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium hover:bg-slate-50">Save as Draft</button>
+              <button type="button" @click="submitIntake(false)" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Submit Contract Request</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. CONTRACT DETAIL WORKSPACE -->
+        <section x-show="page === 'detail' && selectedContract" class="space-y-5">
+          <div class="bg-white p-5 rounded-xl border border-slate-200 flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100" x-text="selectedContract?.contract.referenceId"></span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold" :class="statusBadgeClass(selectedContract?.contract.status)" x-text="selectedContract?.contract.status"></span>
+                <span x-show="selectedContract?.contract.legalHold" class="px-2 py-0.5 rounded bg-rose-600 text-white text-xs font-bold">LEGAL HOLD</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-xs" x-text="selectedContract?.contract.confidentiality"></span>
+              </div>
+              <h1 class="text-xl font-bold mt-2" x-text="selectedContract?.contract.title"></h1>
+              <p class="text-sm text-slate-500 mt-0.5" x-text="`${selectedContract?.counterparty?.name || 'No counterparty'} • ${formatInr(selectedContract?.contract.value, selectedContract?.contract.currency)}`"></p>
+            </div>
+
+            <!-- Lifecycle Action Buttons -->
+            <div class="flex flex-wrap gap-2">
+              <button type="button" x-show="selectedContract?.contract.status === 'Draft'" @click="submitDraftRequest()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Submit Draft</button>
+              <button type="button" x-show="['Legal','Admin'].includes(user?.role) && selectedContract?.contract.status === 'Request Submitted'" @click="advanceStage('In Review and Negotiation')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start Review &amp; Negotiation</button>
+              <button type="button" x-show="['Legal','Admin'].includes(user?.role) && ['In Drafting','In Review and Negotiation','Rejected'].includes(selectedContract?.contract.status)" @click="submitForApproval()" class="px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-semibold">Submit for Approval</button>
+              <button type="button" x-show="['Legal','Admin'].includes(user?.role) && selectedContract?.contract.status === 'Approved'" @click="sendForSignature()" class="px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-xs font-semibold">Send for Signature</button>
+              <button type="button" x-show="['Legal','Admin'].includes(user?.role) && ['Approved','Sent for Signature'].includes(selectedContract?.contract.status)" @click="openExecuteModal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Mark Executed</button>
+              <button type="button" x-show="['Legal','Admin'].includes(user?.role) && ['Executed (Active)','Expiring','Expired'].includes(selectedContract?.contract.status)" @click="renewModal={open:true,newStartDate:selectedContract.contract.endDate,newEndDate:'',newValue:selectedContract.contract.value,notes:''}" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold">Renew</button>
+              <button type="button" x-show="['Legal','Admin'].includes(user?.role) && ['Executed (Active)','Expiring'].includes(selectedContract?.contract.status)" @click="terminateModal={open:true,terminationDate:'',reason:'',settlementNotes:''}" class="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 text-xs font-semibold">Terminate</button>
+              <button type="button" x-show="['Draft','Request Submitted','In Drafting','In Review and Negotiation'].includes(selectedContract?.contract.status)" @click="cancelContract()" class="px-3 py-1.5 rounded-lg border text-xs">Cancel</button>
+              <a :href="`/api/contracts/${selectedContract?.contract.id}/bundle`" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium hover:bg-slate-50">Download Audit ZIP</a>
+              <button type="button" x-show="user?.role === 'Admin'" @click="toggleLegalHold()" class="px-3 py-1.5 rounded-lg border text-xs" x-text="selectedContract?.contract.legalHold ? 'Release Legal Hold' : 'Legal Hold'"></button>
+              <button type="button" x-show="user?.role === 'Admin' && !selectedContract?.contract.archived" @click="archiveModal={open:true,reason:''}" class="px-3 py-1.5 rounded-lg border text-xs">Archive</button>
+            </div>
+          </div>
+
+          <!-- Detail Tabs -->
+          <div class="border-b border-slate-200 flex flex-wrap gap-2 text-sm">
+            <button type="button" @click="detailTab='overview'" :class="detailTab==='overview' ? 'border-b-2 border-indigo-600 text-indigo-600 font-semibold' : 'text-slate-600'" class="px-3 py-2">Overview &amp; Compliance</button>
+            <button type="button" @click="detailTab='versions'" :class="detailTab==='versions' ? 'border-b-2 border-indigo-600 text-indigo-600 font-semibold' : 'text-slate-600'" class="px-3 py-2" x-text="`Versions (${selectedContract?.versions.length || 0})`"></button>
+            <button type="button" @click="detailTab='comments'" :class="detailTab==='comments' ? 'border-b-2 border-indigo-600 text-indigo-600 font-semibold' : 'text-slate-600'" class="px-3 py-2" x-text="`Comments (${selectedContract?.comments.length || 0})`"></button>
+            <button type="button" @click="detailTab='approvals'" :class="detailTab==='approvals' ? 'border-b-2 border-indigo-600 text-indigo-600 font-semibold' : 'text-slate-600'" class="px-3 py-2">Approvals</button>
+            <button type="button" @click="detailTab='obligations'" :class="detailTab==='obligations' ? 'border-b-2 border-indigo-600 text-indigo-600 font-semibold' : 'text-slate-600'" class="px-3 py-2" x-text="`Obligations (${selectedContract?.obligations.length || 0})`"></button>
+            <button type="button" @click="detailTab='audit'" :class="detailTab==='audit' ? 'border-b-2 border-indigo-600 text-indigo-600 font-semibold' : 'text-slate-600'" class="px-3 py-2">Audit Log</button>
+          </div>
+
+          <!-- Tab: Overview -->
+          <div x-show="detailTab === 'overview'" class="bg-white p-5 rounded-xl border border-slate-200 space-y-5">
+            <div class="flex justify-between items-center">
+              <h2 class="text-sm font-bold">Contract &amp; Indian Compliance Metadata</h2>
+              <button type="button" x-show="['Legal','Admin'].includes(user?.role) && !editMode && !selectedContract?.contract.archived" @click="startEditContract()" class="px-3 py-1 rounded border text-xs font-medium">Edit Metadata</button>
+            </div>
+
+            <div x-show="!editMode" class="grid md:grid-cols-3 gap-4 text-sm">
+              <div><div class="text-xs text-slate-500">Type / Department</div><div class="font-medium" x-text="`${selectedContract?.contract.type} • ${selectedContract?.contract.department}`"></div></div>
+              <div><div class="text-xs text-slate-500">Term (Start → End)</div><div class="font-medium" x-text="`${selectedContract?.contract.startDate || '-'} → ${selectedContract?.contract.endDate || '-'}`"></div></div>
+              <div><div class="text-xs text-slate-500">Renewal &amp; Notice Deadline</div><div class="font-medium" x-text="`${selectedContract?.contract.renewalType} • ${selectedContract?.contract.noticePeriodDays}d (by ${selectedContract?.contract.noticeDeadlineDate || '-'})`"></div></div>
+              <div><div class="text-xs text-slate-500">Counterparty GSTIN / PAN</div><div class="font-mono text-xs font-medium" x-text="`${selectedContract?.counterparty?.gstin || '-'} / ${selectedContract?.counterparty?.pan || '-'}`"></div></div>
+              <div><div class="text-xs text-slate-500">Governing Law &amp; Seat</div><div class="font-medium" x-text="`${selectedContract?.contract.governingLaw || '-'} • ${selectedContract?.contract.arbitrationSeat || '-'}`"></div></div>
+              <div><div class="text-xs text-slate-500">Stamp Duty</div><div class="font-medium" x-text="selectedContract?.contract.stampDetails ? `${selectedContract.contract.stampDetails.state} ₹${selectedContract.contract.stampDetails.amount} (${selectedContract.contract.stampDetails.certificateNumber})` : (selectedContract?.contract.stampExemptionReason || selectedContract?.contract.stampApplicable)"></div></div>
+              <div><div class="text-xs text-slate-500">Signatories &amp; Mode</div><div class="font-medium" x-text="selectedContract?.contract.internalSignatory ? `${selectedContract.contract.internalSignatory} / ${selectedContract.contract.counterpartySignatory} (${selectedContract.contract.signingMode})` : 'Pending execution'"></div></div>
+              <div><div class="text-xs text-slate-500">DPDP / MSME Flags</div><div class="font-medium" x-text="`Personal Data: ${selectedContract?.contract.personalDataFlag ? 'Yes' : 'No'} • MSME Vendor: ${selectedContract?.counterparty?.msmeFlag ? 'Yes (45d rule)' : 'No'}`"></div></div>
+              <div><div class="text-xs text-slate-500">Owner / Requester</div><div class="font-medium" x-text="`${userName(selectedContract?.contract.ownerId)} / ${userName(selectedContract?.contract.requesterId)}`"></div></div>
+              <div class="md:col-span-3"><div class="text-xs text-slate-500">Description</div><div class="mt-1 text-slate-700 whitespace-pre-wrap" x-text="selectedContract?.contract.description || '-'"></div></div>
+            </div>
+
+            <!-- Inline Edit Form (with optimistic concurrency) -->
+            <div x-show="editMode" class="grid md:grid-cols-3 gap-3 text-sm border-t pt-4">
+              <div class="md:col-span-2"><label class="text-xs text-slate-600">Title</label><input type="text" x-model="editForm.title" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+              <div><label class="text-xs text-slate-600">Value</label><input type="number" x-model="editForm.value" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+              <div><label class="text-xs text-slate-600">Start Date</label><input type="date" x-model="editForm.startDate" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+              <div><label class="text-xs text-slate-600">End Date</label><input type="date" x-model="editForm.endDate" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+              <div><label class="text-xs text-slate-600">Notice Days</label><input type="number" x-model="editForm.noticePeriodDays" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+              <div class="md:col-span-3 flex justify-end gap-2 mt-2">
+                <button type="button" @click="editMode = false" class="px-3 py-1.5 rounded border text-xs">Cancel</button>
+                <button type="button" @click="saveContractEdit()" class="px-4 py-1.5 rounded bg-indigo-600 text-white text-xs font-semibold">Save Changes</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: Versions -->
+          <div x-show="detailTab === 'versions'" class="space-y-4">
+            <div x-show="['Legal','Admin','Requester'].includes(user?.role) && !selectedContract?.contract.archived" class="bg-white p-4 rounded-xl border border-slate-200">
+              <h3 class="text-sm font-bold mb-3">Upload New Document Version</h3>
+              <div class="grid md:grid-cols-4 gap-3 items-end">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600">File (.pdf, .docx, .txt, image)</label>
+                  <input type="file" @change="versionUpload.file = $event.target.files[0]" class="mt-1 w-full text-xs" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600">Negotiation Stage</label>
+                  <select x-model="versionUpload.stage" class="mt-1 w-full rounded border px-2.5 py-1.5 text-sm">
+                    <option>Draft</option>
+                    <option>Sent to Counterparty</option>
+                    <option>Received from Counterparty</option>
+                    <option>Final for Approval</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600">Change Note</label>
+                  <input type="text" x-model="versionUpload.changeNote" placeholder="e.g., Updated indemnity cap" class="mt-1 w-full rounded border px-2.5 py-1.5 text-sm" />
+                </div>
+                <button type="button" @click="uploadVersion()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Upload Version</button>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 divide-y">
+              <template x-for="v in selectedContract?.versions" :key="v.id">
+                <div class="p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold" x-text="`v${v.versionNumber} • ${v.filename}`"></span>
+                      <span class="px-2 py-0.5 rounded bg-slate-100 text-xs" x-text="v.stage"></span>
+                      <span x-show="v.locked" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-semibold">Locked Final</span>
+                      <span x-show="v.ocrPending" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs">OCR Pending</span>
+                    </div>
+                    <div class="text-xs text-slate-500 mt-1" x-text="`${v.uploadedByName} • ${v.uploadedAt.slice(0,16).replace('T',' ')} • ${v.changeNote}`"></div>
+                  </div>
+                  <div class="flex gap-2">
+                    <button type="button" x-show="['Legal','Admin'].includes(user?.role) && !v.locked" @click="lockFinalVersion(v.id)" class="px-3 py-1.5 rounded border border-emerald-600 text-emerald-700 text-xs font-semibold">Lock Final</button>
+                    <a :href="`/api/contracts/${selectedContract.contract.id}/versions/${v.id}/download`" class="px-3 py-1.5 rounded bg-slate-800 text-white text-xs font-medium">Download</a>
+                  </div>
+                </div>
+              </template>
+            </div>
+
+            <!-- Version Diff -->
+            <div x-show="(selectedContract?.versions.length || 0) >= 2" class="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+              <div class="flex flex-wrap items-center gap-2 text-sm">
+                <span class="font-bold">Compare Versions:</span>
+                <select x-model="diffSelection.v1" class="rounded border px-2 py-1 text-xs">
+                  <option value="">Select v1</option>
+                  <template x-for="v in selectedContract?.versions" :key="v.id"><option :value="v.id" x-text="`v${v.versionNumber} (${v.filename})`"></option></template>
+                </select>
+                <select x-model="diffSelection.v2" class="rounded border px-2 py-1 text-xs">
+                  <option value="">Select v2</option>
+                  <template x-for="v in selectedContract?.versions" :key="v.id"><option :value="v.id" x-text="`v${v.versionNumber} (${v.filename})`"></option></template>
+                </select>
+                <button type="button" @click="compareVersions()" class="px-3 py-1 rounded bg-slate-800 text-white text-xs">Compare Text</button>
+              </div>
+              <div x-show="diffResult" class="grid md:grid-cols-2 gap-3 text-xs font-mono">
+                <div class="p-3 bg-rose-50 border border-rose-200 rounded"><div class="font-bold text-rose-700 mb-1">Removed lines</div><template x-for="l in diffResult?.removed || []"><div x-text="`- ${l}`"></div></template></div>
+                <div class="p-3 bg-emerald-50 border border-emerald-200 rounded"><div class="font-bold text-emerald-700 mb-1">Added lines</div><template x-for="l in diffResult?.added || []"><div x-text="`+ ${l}`"></div></template></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: Comments -->
+          <div x-show="detailTab === 'comments'" class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+            <div class="space-y-2">
+              <textarea rows="2" x-model="newComment.text" placeholder="Add internal review note or counterparty feedback..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+              <div class="flex items-center justify-between">
+                <label class="text-xs inline-flex items-center gap-2"><input type="checkbox" x-model="newComment.isExternal" /> External counterparty note</label>
+                <button type="button" @click="addComment()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Post Comment</button>
+              </div>
+            </div>
+            <div class="divide-y">
+              <template x-for="cm in selectedContract?.comments" :key="cm.id">
+                <div class="py-3 text-sm">
+                  <div class="flex items-center gap-2 text-xs text-slate-500">
+                    <span class="font-semibold text-slate-800" x-text="cm.authorName"></span>
+                    <span class="px-1.5 py-0.5 rounded" :class="cm.isExternal ? 'bg-amber-100 text-amber-800' : 'bg-slate-100'" x-text="cm.isExternal ? 'External' : 'Internal'"></span>
+                    <span x-text="cm.createdAt.slice(0,16).replace('T',' ')"></span>
+                  </div>
+                  <p class="mt-1 text-slate-800" x-text="cm.text"></p>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Tab: Approvals -->
+          <div x-show="detailTab === 'approvals'" class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+            <template x-if="!selectedContract?.approvals.activeRun">
+              <p class="text-sm text-slate-500">No active approval workflow right now.</p>
+            </template>
+            <template x-if="selectedContract?.approvals.activeRun">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="text-sm font-bold" x-text="`Active Workflow: ${selectedContract.approvals.activeRun.ruleName}`"></div>
+                  <span class="text-xs text-slate-500" x-text="`Started ${selectedContract.approvals.activeRun.startedAt.slice(0,10)}`"></span>
+                </div>
+                <div class="divide-y border rounded-lg">
+                  <template x-for="st in selectedContract.approvals.activeRun.steps" :key="st.id">
+                    <div class="p-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                      <div>
+                        <div class="font-semibold" x-text="`Step ${st.stepOrder}: ${st.label}`"></div>
+                        <div class="text-xs text-slate-500" x-text="`Approver: ${st.approverName} (${st.approverRole}) • Status: ${st.status}`"></div>
+                        <div x-show="st.comment" class="text-xs text-slate-700 mt-1" x-text="`Comment: ${st.comment}`"></div>
+                      </div>
+                      <div x-show="canUserApproveStep(st)" class="flex gap-2">
+                        <button type="button" @click="openDecisionModal(selectedContract.contract.id, st.id, selectedContract.contract.title, 'approve')" class="px-3 py-1.5 rounded bg-emerald-600 text-white text-xs font-semibold">Approve</button>
+                        <button type="button" @click="openDecisionModal(selectedContract.contract.id, st.id, selectedContract.contract.title, 'send_back')" class="px-3 py-1.5 rounded bg-amber-500 text-white text-xs font-semibold">Send Back</button>
+                        <button type="button" @click="openDecisionModal(selectedContract.contract.id, st.id, selectedContract.contract.title, 'reject')" class="px-3 py-1.5 rounded bg-rose-600 text-white text-xs font-semibold">Reject</button>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+
+            <div x-show="(selectedContract?.approvals.history?.length || 0) > 0" class="pt-4 border-t">
+              <h3 class="text-xs font-bold uppercase text-slate-500 mb-2">Previous Approval Runs</h3>
+              <template x-for="h in selectedContract?.approvals.history || []" :key="h.id">
+                <div class="p-3 bg-slate-50 rounded-lg text-xs mb-2">
+                  <span class="font-semibold" x-text="`${h.ruleName} — ${h.status}`"></span>
+                  <span x-show="h.invalidatedReason" class="text-rose-600 ml-2" x-text="`(${h.invalidatedReason})`"></span>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Tab: Obligations -->
+          <div x-show="detailTab === 'obligations'" class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+            <div x-show="['Legal','Admin'].includes(user?.role)" class="grid md:grid-cols-4 gap-2 items-end pb-4 border-b">
+              <div class="md:col-span-2"><label class="text-xs text-slate-600">Obligation Description</label><input type="text" x-model="newObligation.description" class="mt-1 w-full rounded border px-2.5 py-1.5 text-sm" /></div>
+              <div><label class="text-xs text-slate-600">Due Date</label><input type="date" x-model="newObligation.dueDate" class="mt-1 w-full rounded border px-2.5 py-1.5 text-sm" /></div>
+              <button type="button" @click="addObligation()" class="px-3 py-2 rounded bg-indigo-600 text-white text-xs font-semibold">Add Obligation</button>
+            </div>
+            <div class="divide-y">
+              <template x-for="o in selectedContract?.obligations" :key="o.id">
+                <div class="py-3 flex items-center justify-between text-sm">
+                  <div>
+                    <div class="font-medium" x-text="o.description"></div>
+                    <div class="text-xs text-slate-500" x-text="`Due ${o.dueDate} • ${o.recurrence} • Status: ${o.status}`"></div>
+                  </div>
+                  <button type="button" x-show="o.status !== 'Completed'" @click="completeObligation(o.id)" class="px-3 py-1 rounded border border-emerald-600 text-emerald-700 text-xs font-medium">Mark Done</button>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Tab: Contract Audit Log -->
+          <div x-show="detailTab === 'audit'" class="bg-white p-5 rounded-xl border border-slate-200">
+            <div class="divide-y text-xs">
+              <template x-for="a in selectedContract?.auditEntries" :key="a.seq">
+                <div class="py-2.5 flex flex-wrap justify-between gap-2">
+                  <div>
+                    <span class="font-mono font-bold text-slate-700" x-text="`#${a.seq} ${a.action}`"></span>
+                    <span class="text-slate-500 ml-2" x-text="`by ${a.userEmail}`"></span>
+                  </div>
+                  <div class="text-slate-400" x-text="a.timestamp.slice(0,19).replace('T',' ')"></div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. APPROVAL INBOX -->
+        <section x-show="page === 'approvals'" class="space-y-6">
+          <div>
+            <h1 class="text-xl font-bold">Approval Inbox</h1>
+            <p class="text-sm text-slate-500">Review contracts waiting for your sign-off.</p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 divide-y">
+            <template x-if="approvalsQueue.myPending.length === 0">
+              <p class="p-6 text-sm text-slate-500">No contracts are currently waiting for your approval.</p>
+            </template>
+            <template x-for="item in approvalsQueue.myPending" :key="item.stepId">
+              <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <button type="button" @click="openContract(item.contractId)" class="font-bold text-indigo-600 hover:underline text-sm" x-text="`${item.referenceId} • ${item.title}`"></button>
+                  <div class="text-xs text-slate-500 mt-0.5" x-text="`${item.stepLabel} • ${formatInr(item.value, item.currency)} • Dept: ${item.department}`"></div>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" @click="openDecisionModal(item.contractId, item.stepId, item.title, 'approve')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve</button>
+                  <button type="button" @click="openDecisionModal(item.contractId, item.stepId, item.title, 'send_back')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-semibold">Send Back</button>
+                  <button type="button" @click="openDecisionModal(item.contractId, item.stepId, item.title, 'reject')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold">Reject</button>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <div x-show="approvalsQueue.allPending.length > 0" class="bg-white rounded-xl border border-slate-200 p-4">
+            <h2 class="text-sm font-bold mb-3">All Pending Organization Approvals (Live Board)</h2>
+            <div class="divide-y text-xs">
+              <template x-for="item in approvalsQueue.allPending" :key="item.stepId">
+                <div class="py-2 flex justify-between">
+                  <span x-text="`${item.referenceId} (${item.title}) — ${item.stepLabel}`"></span>
+                  <span class="font-semibold text-purple-700" x-text="`Held by ${item.approverName}`"></span>
+                </div>
+              </template>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. TEMPLATES & CLAUSES -->
+        <section x-show="page === 'templates'" class="space-y-6">
+          <h1 class="text-xl font-bold">Templates &amp; Clause Library</h1>
+          <div class="grid lg:grid-cols-2 gap-6">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+              <h2 class="text-sm font-bold">Contract Templates</h2>
+              <div x-show="['Legal','Admin'].includes(user?.role)" class="space-y-2 border-b pb-4">
+                <input type="text" x-model="newTemplateForm.name" placeholder="Template name" class="w-full rounded border px-3 py-1.5 text-sm" />
+                <textarea rows="3" x-model="newTemplateForm.body" placeholder="Template body with {{counterparty_name}}, {{value}}, {{start_date}}..." class="w-full rounded border px-3 py-1.5 text-xs font-mono"></textarea>
+                <button type="button" @click="createTemplate()" class="px-3 py-1.5 rounded bg-indigo-600 text-white text-xs font-semibold">Add Template</button>
+              </div>
+              <div class="divide-y text-sm">
+                <template x-for="t in templates" :key="t.id">
+                  <div class="py-2.5">
+                    <div class="font-semibold" x-text="`${t.name} (v${t.version}) — ${t.status}`"></div>
+                    <div class="text-xs text-slate-500" x-text="`Category: ${t.category} • Effective ${t.effectiveDate}`"></div>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+              <h2 class="text-sm font-bold">Standard &amp; Fallback Clauses</h2>
+              <div x-show="['Legal','Admin'].includes(user?.role)" class="space-y-2 border-b pb-4">
+                <input type="text" x-model="newClauseForm.name" placeholder="Clause title" class="w-full rounded border px-3 py-1.5 text-sm" />
+                <textarea rows="2" x-model="newClauseForm.approvedText" placeholder="Approved text" class="w-full rounded border px-3 py-1.5 text-xs"></textarea>
+                <textarea rows="2" x-model="newClauseForm.fallbackText" placeholder="Fallback text" class="w-full rounded border px-3 py-1.5 text-xs"></textarea>
+                <button type="button" @click="createClause()" class="px-3 py-1.5 rounded bg-indigo-600 text-white text-xs font-semibold">Add Clause</button>
+              </div>
+              <div class="divide-y text-xs">
+                <template x-for="cl in clauses" :key="cl.id">
+                  <div class="py-3 space-y-1">
+                    <div class="font-bold text-sm" x-text="`${cl.name} [${cl.riskTag} Risk]`"></div>
+                    <div class="text-slate-700"><span class="font-semibold">Approved:</span> <span x-text="cl.approvedText"></span></div>
+                    <div class="text-slate-500" x-show="cl.fallbackText"><span class="font-semibold">Fallback:</span> <span x-text="cl.fallbackText"></span></div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. COUNTERPARTIES -->
+        <section x-show="page === 'counterparties'" class="space-y-5">
+          <h1 class="text-xl font-bold">Counterparties (India GSTIN / PAN / MSME)</h1>
+          <div x-show="['Admin','Legal','Requester'].includes(user?.role)" class="bg-white p-5 rounded-xl border border-slate-200">
+            <h2 class="text-sm font-bold mb-3">Add Counterparty</h2>
+            <div class="grid md:grid-cols-4 gap-3 text-sm">
+              <input type="text" x-model="newCounterpartyForm.name" placeholder="Legal Entity Name *" class="rounded border px-3 py-1.5" />
+              <input type="text" x-model="newCounterpartyForm.gstin" placeholder="GSTIN (15 chars)" class="rounded border px-3 py-1.5 uppercase font-mono" />
+              <input type="text" x-model="newCounterpartyForm.pan" placeholder="PAN (ABCDE1234F)" class="rounded border px-3 py-1.5 uppercase font-mono" />
+              <input type="text" x-model="newCounterpartyForm.udyamNumber" placeholder="UDYAM-XX-00-0000000" class="rounded border px-3 py-1.5 uppercase font-mono" />
+              <label class="inline-flex items-center gap-2 text-xs"><input type="checkbox" x-model="newCounterpartyForm.msmeFlag" /> MSME Registered (45-day payment)</label>
+              <button type="button" @click="createCounterparty()" class="px-4 py-1.5 rounded bg-indigo-600 text-white text-xs font-semibold">Save Counterparty</button>
+            </div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b text-xs uppercase text-slate-500">
+                <tr><th class="px-4 py-3">Name</th><th class="px-4 py-3">Type</th><th class="px-4 py-3">GSTIN</th><th class="px-4 py-3">PAN</th><th class="px-4 py-3">MSME</th></tr>
+              </thead>
+              <tbody class="divide-y">
+                <template x-for="cp in counterparties" :key="cp.id">
+                  <tr>
+                    <td class="px-4 py-3 font-semibold" x-text="cp.name"></td>
+                    <td class="px-4 py-3 text-xs" x-text="cp.type"></td>
+                    <td class="px-4 py-3 font-mono text-xs" x-text="cp.gstin || '-'"></td>
+                    <td class="px-4 py-3 font-mono text-xs" x-text="cp.pan || '-'"></td>
+                    <td class="px-4 py-3 text-xs" x-text="cp.msmeFlag ? `Yes (${cp.udyamNumber || 'Registered'})` : 'No'"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 8. COMPLIANCE & REPORTS -->
+        <section x-show="page === 'reports'" class="space-y-6">
+          <div class="flex justify-between items-center">
+            <h1 class="text-xl font-bold">Compliance, Exposure &amp; Reports</h1>
+            <a href="/api/reports/export.csv" class="px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold">Download Portfolio CSV</a>
+          </div>
+          <div class="grid lg:grid-cols-2 gap-6">
+            <div class="bg-white p-5 rounded-xl border border-slate-200">
+              <h2 class="text-sm font-bold mb-3">Compliance &amp; Exception Report</h2>
+              <div class="divide-y text-xs">
+                <template x-if="complianceExceptions.length === 0"><p class="text-slate-500">No compliance exceptions found.</p></template>
+                <template x-for="ex in complianceExceptions" :key="ex.id">
+                  <div class="py-2.5">
+                    <button type="button" @click="openContract(ex.id)" class="font-bold text-indigo-600 hover:underline" x-text="`${ex.referenceId} • ${ex.title}`"></button>
+                    <div class="mt-1 flex flex-wrap gap-1">
+                      <template x-for="iss in ex.issues" :key="iss">
+                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900" x-text="iss"></span>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200">
+              <h2 class="text-sm font-bold mb-3">Counterparty Exposure</h2>
+              <div class="divide-y text-sm">
+                <template x-for="row in counterpartyExposure" :key="row.counterpartyId">
+                  <div class="py-2.5 flex justify-between">
+                    <div>
+                      <div class="font-semibold" x-text="row.name"></div>
+                      <div class="text-xs text-slate-500" x-text="`${row.contractCount} contracts (${row.activeCount} active)`"></div>
+                    </div>
+                    <div class="font-bold" x-text="formatInr(row.totalValue)"></div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. LEGACY BULK IMPORT -->
+        <section x-show="page === 'import'" class="max-w-3xl space-y-5">
+          <h1 class="text-xl font-bold">Legacy Contract Bulk Import</h1>
+          <div class="bg-white p-6 rounded-xl border border-slate-200 space-y-4 text-sm">
+            <p class="text-slate-600">Upload a UTF-8 CSV (columns: <code class="font-mono text-xs bg-slate-100 px-1">legacyId,title,type,counterpartyName,gstin,pan,value,currency,startDate,endDate,noticePeriodDays,ownerEmail,department,filePath</code>) and an optional ZIP bundle of signed documents. Run a dry-run first to inspect validation errors.</p>
+            <div class="grid md:grid-cols-2 gap-4">
+              <div><label class="block text-xs font-semibold">CSV File *</label><input type="file" accept=".csv" @change="importForm.csvFile = $event.target.files[0]" class="mt-1 text-xs" /></div>
+              <div><label class="block text-xs font-semibold">Documents ZIP Bundle (Optional)</label><input type="file" accept=".zip" @change="importForm.bundleZip = $event.target.files[0]" class="mt-1 text-xs" /></div>
+            </div>
+            <div class="flex gap-3">
+              <button type="button" @click="runLegacyImport(true)" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold">1. Dry-Run Validation</button>
+              <button type="button" @click="runLegacyImport(false)" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold">2. Execute Import</button>
+            </div>
+            <div x-show="importReport" class="p-4 rounded-lg bg-slate-50 border text-xs space-y-2">
+              <div class="font-bold" x-text="`Total: ${importReport?.totalRows} • Valid: ${importReport?.validCount} • Imported: ${importReport?.importedCount} • Failed: ${importReport?.failedCount} • Needs Review: ${importReport?.needsReviewCount}`"></div>
+              <template x-for="err in importReport?.errors || []" :key="err.row">
+                <div class="text-rose-700" x-text="`Row ${err.row}: ${err.errors.join(', ')}`"></div>
+              </template>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. ADMIN, AUDIT & RULES -->
+        <section x-show="page === 'admin'" class="space-y-6">
+          <h1 class="text-xl font-bold">Administration, Workflows &amp; Tamper-Evident Audit</h1>
+
+          <!-- Users & Offboarding -->
+          <div x-show="user?.role === 'Admin'" class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+            <h2 class="text-sm font-bold">User Management &amp; Offboarding Reassignment</h2>
+            <div class="grid md:grid-cols-5 gap-2 text-xs">
+              <input type="text" x-model="newUserForm.name" placeholder="Full Name" class="rounded border px-2.5 py-1.5" />
+              <input type="email" x-model="newUserForm.email" placeholder="Email" class="rounded border px-2.5 py-1.5" />
+              <input type="password" x-model="newUserForm.password" placeholder="Password (8+ chars)" class="rounded border px-2.5 py-1.5" />
+              <select x-model="newUserForm.role" class="rounded border px-2.5 py-1.5">
+                <option>Requester</option><option>Legal</option><option>Approver</option><option>Viewer</option><option>Auditor</option><option>Admin</option>
+              </select>
+              <button type="button" @click="createUser()" class="px-3 py-1.5 rounded bg-indigo-600 text-white font-semibold">Create User</button>
+            </div>
+            <div class="divide-y text-sm">
+              <template x-for="u in users" :key="u.id">
+                <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="font-semibold" x-text="u.name"></span>
+                    <span class="text-xs text-slate-500 ml-2" x-text="`${u.email} • ${u.role} • ${u.department} • ${u.status}`"></span>
+                  </div>
+                  <button type="button" x-show="u.status === 'Active' && u.id !== user?.id" @click="openOffboardModal(u)" class="px-3 py-1 rounded border border-rose-300 text-rose-700 text-xs">Deactivate &amp; Reassign</button>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Delegation & Workflow Rules -->
+          <div class="grid lg:grid-cols-2 gap-6">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
+              <h2 class="text-sm font-bold">Approval Rules</h2>
+              <div class="divide-y text-xs">
+                <template x-for="wf in workflows" :key="wf.id">
+                  <div class="py-2.5">
+                    <div class="font-bold text-sm" x-text="wf.name"></div>
+                    <div class="text-slate-500" x-text="`Range: ${formatInr(wf.minValue)} – ${wf.maxValue ? formatInr(wf.maxValue) : 'No limit'}`"></div>
+                    <div class="mt-1 text-slate-700" x-text="(wf.steps || []).map(s => `${s.stepOrder}. ${s.label}`).join(' → ')"></div>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
+              <h2 class="text-sm font-bold">Out-of-Office Delegation</h2>
+              <div class="grid grid-cols-3 gap-2 text-xs">
+                <select x-model="newDelegationForm.delegateId" class="rounded border px-2 py-1.5">
+                  <option value="">Delegate to...</option>
+                  <template x-for="u in users.filter(x => x.status==='Active' && x.id !== user?.id)" :key="u.id">
+                    <option :value="u.id" x-text="`${u.name} (${u.role})`"></option>
+                  </template>
+                </select>
+                <input type="date" x-model="newDelegationForm.startDate" class="rounded border px-2 py-1.5" />
+                <input type="date" x-model="newDelegationForm.endDate" class="rounded border px-2 py-1.5" />
+              </div>
+              <button type="button" @click="saveDelegation()" class="px-3 py-1.5 rounded bg-indigo-600 text-white text-xs font-semibold">Set Delegation</button>
+              <div class="divide-y text-xs pt-2">
+                <template x-for="d in delegations" :key="d.id">
+                  <div class="py-2" x-text="`${userName(d.delegatorId)} → ${userName(d.delegateId)} (${d.startDate} to ${d.endDate || 'Ongoing'})`"></div>
+                </template>
+              </div>
+            </div>
+          </div>
+
+          <!-- Backups & Settings -->
+          <div x-show="user?.role === 'Admin' && settingsForm" class="bg-white p-5 rounded-xl border border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold">System Settings &amp; Backups</h2>
+              <div class="flex gap-2">
+                <a href="/api/admin/backup" class="px-3 py-1.5 rounded bg-slate-800 text-white text-xs font-semibold">Download Backup ZIP</a>
+                <button type="button" @click="saveSettings()" class="px-4 py-1.5 rounded bg-indigo-600 text-white text-xs font-semibold">Save Settings</button>
+              </div>
+            </div>
+            <div class="grid md:grid-cols-4 gap-3 text-xs">
+              <div><label>Session Timeout (min)</label><input type="number" x-model="settingsForm.sessionTimeoutMinutes" class="mt-1 w-full rounded border px-2 py-1.5" /></div>
+              <div><label>Max Login Attempts</label><input type="number" x-model="settingsForm.maxLoginAttempts" class="mt-1 w-full rounded border px-2 py-1.5" /></div>
+              <div><label>Max Upload Size (MB)</label><input type="number" x-model="settingsForm.maxUploadSizeMb" class="mt-1 w-full rounded border px-2 py-1.5" /></div>
+              <div><label>SMTP Host</label><input type="text" x-model="settingsForm.smtp.host" placeholder="smtp.company.in" class="mt-1 w-full rounded border px-2 py-1.5" /></div>
+            </div>
+          </div>
+
+          <!-- Tamper-Evident Audit Log -->
+          <div x-show="['Admin','Auditor'].includes(user?.role)" class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold">Append-Only Tamper-Evident Audit Log</h2>
+                <p class="text-xs text-slate-500" x-show="auditVerification" x-text="`Chain status: ${auditVerification?.valid ? 'VALID' : 'BROKEN'} (${auditVerification?.totalEntries || 0} entries)`"></p>
+              </div>
+              <button type="button" @click="verifyAuditChain()" class="px-3 py-1.5 rounded border border-emerald-600 text-emerald-700 text-xs font-semibold">Verify Hash Chain</button>
+            </div>
+            <div class="max-h-80 overflow-y-auto divide-y text-xs font-mono">
+              <template x-for="entry in auditEntries" :key="entry.seq">
+                <div class="py-2 flex flex-wrap justify-between gap-2">
+                  <div>
+                    <span class="font-bold" x-text="`#${entry.seq} ${entry.action}`"></span>
+                    <span class="text-slate-600 ml-2" x-text="`${entry.recordType}:${entry.recordId} by ${entry.userEmail}`"></span>
+                  </div>
+                  <div class="text-slate-400" x-text="`${entry.timestamp.slice(0,19)} • ${entry.entryHash.slice(0,12)}...`"></div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <!-- Approval Decision Modal -->
+  <div x-show="decisionModal.open" class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-4">
+      <h3 class="text-base font-bold capitalize" x-text="`${decisionModal.decision.replace('_',' ')} — ${decisionModal.title}`"></h3>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700" x-text="decisionModal.decision==='approve' ? 'Comment (Optional)' : 'Reason / Comment (Mandatory)'"></label>
+        <textarea rows="3" x-model="decisionModal.comment" class="mt-1 w-full rounded-lg border px-3 py-2 text-sm"></textarea>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" @click="decisionModal.open = false" class="px-3 py-1.5 rounded border text-sm">Cancel</button>
+        <button type="button" @click="submitDecision()" class="px-4 py-1.5 rounded bg-indigo-600 text-white text-sm font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Execute Contract Modal -->
+  <div x-show="executeModal.open" class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto">
+      <h3 class="text-base font-bold">Mark Contract Executed (SG-01..SG-07)</h3>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div><label class="font-semibold">Execution Date *</label><input type="date" x-model="executeModal.executionDate" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+        <div><label class="font-semibold">Effective Date</label><input type="date" x-model="executeModal.effectiveDate" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+        <div><label class="font-semibold">Internal Signatory *</label><input type="text" x-model="executeModal.internalSignatory" placeholder="Name & Title" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+        <div><label class="font-semibold">Counterparty Signatory *</label><input type="text" x-model="executeModal.counterpartySignatory" placeholder="Name & Title" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+        <div>
+          <label class="font-semibold">Signing Mode</label>
+          <select x-model="executeModal.signingMode" class="mt-1 w-full rounded border px-2.5 py-1.5">
+            <option>eSign</option><option>DSC</option><option>Wet-ink/Scan</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-semibold">Stamp Duty Applicability *</label>
+          <select x-model="executeModal.stampApplicable" class="mt-1 w-full rounded border px-2.5 py-1.5">
+            <option>Applicable</option><option>Exempt</option><option>Not Applicable</option>
+          </select>
+        </div>
+        <div x-show="executeModal.stampApplicable === 'Applicable'" class="col-span-2 grid grid-cols-3 gap-2">
+          <input type="text" x-model="executeModal.stampState" placeholder="State" class="rounded border px-2 py-1.5" />
+          <input type="number" x-model="executeModal.stampAmount" placeholder="Amount ₹" class="rounded border px-2 py-1.5" />
+          <input type="text" x-model="executeModal.stampCertificateNumber" placeholder="e-Stamp Cert #" class="rounded border px-2 py-1.5" />
+        </div>
+        <div x-show="executeModal.stampApplicable !== 'Applicable'" class="col-span-2">
+          <input type="text" x-model="executeModal.stampExemptionReason" placeholder="Stamp Exemption Reason *" class="w-full rounded border px-2.5 py-1.5" />
+        </div>
+        <div class="col-span-2">
+          <label class="font-semibold">Upload Signed Copy * (BR-03)</label>
+          <input type="file" @change="executeModal.file = $event.target.files[0]" class="mt-1 w-full" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t">
+        <button type="button" @click="executeModal.open = false" class="px-3 py-1.5 rounded border text-sm">Cancel</button>
+        <button type="button" @click="submitExecute()" class="px-4 py-1.5 rounded bg-emerald-600 text-white text-sm font-semibold">Mark Executed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Renew Modal -->
+  <div x-show="renewModal.open" class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-3 text-sm">
+      <h3 class="font-bold">Renew Contract</h3>
+      <div><label class="text-xs font-semibold">New Start Date</label><input type="date" x-model="renewModal.newStartDate" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+      <div><label class="text-xs font-semibold">New End Date *</label><input type="date" x-model="renewModal.newEndDate" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+      <div><label class="text-xs font-semibold">New Value</label><input type="number" x-model="renewModal.newValue" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+      <div><label class="text-xs font-semibold">Notes</label><input type="text" x-model="renewModal.notes" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" @click="renewModal.open = false" class="px-3 py-1.5 rounded border">Cancel</button>
+        <button type="button" @click="submitRenew()" class="px-4 py-1.5 rounded bg-blue-600 text-white font-semibold">Create Renewal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terminate Modal -->
+  <div x-show="terminateModal.open" class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-3 text-sm">
+      <h3 class="font-bold text-rose-700">Terminate Contract</h3>
+      <div><label class="text-xs font-semibold">Termination Date *</label><input type="date" x-model="terminateModal.terminationDate" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+      <div><label class="text-xs font-semibold">Reason *</label><textarea rows="2" x-model="terminateModal.reason" class="mt-1 w-full rounded border px-2.5 py-1.5"></textarea></div>
+      <div><label class="text-xs font-semibold">Settlement / Penalty Notes</label><input type="text" x-model="terminateModal.settlementNotes" class="mt-1 w-full rounded border px-2.5 py-1.5" /></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" @click="terminateModal.open = false" class="px-3 py-1.5 rounded border">Cancel</button>
+        <button type="button" @click="submitTerminate()" class="px-4 py-1.5 rounded bg-rose-600 text-white font-semibold">Confirm Termination</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Archive Modal -->
+  <div x-show="archiveModal.open" class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-3 text-sm">
+      <h3 class="font-bold">Archive Contract (BR-04)</h3>
+      <textarea rows="2" x-model="archiveModal.reason" placeholder="Mandatory archival reason..." class="w-full rounded border px-3 py-2"></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" @click="archiveModal.open = false" class="px-3 py-1.5 rounded border">Cancel</button>
+        <button type="button" @click="submitArchive()" class="px-4 py-1.5 rounded bg-slate-800 text-white font-semibold">Archive</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offboard User Reassignment Modal (UA-08 / BR-14) -->
+  <div x-show="offboardModal.open" class="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-3 text-sm">
+      <h3 class="font-bold" x-text="`Offboard ${offboardModal.userName}`"></h3>
+      <p class="text-xs text-slate-600">Select an active replacement user to inherit owned contracts and pending approvals (BR-14).</p>
+      <select x-model="offboardModal.reassignToUserId" class="w-full rounded border px-3 py-2">
+        <template x-for="u in users.filter(x => x.status==='Active' && x.id !== offboardModal.userId)" :key="u.id">
+          <option :value="u.id" x-text="`${u.name} (${u.role})`"></option>
+        </template>
+      </select>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" @click="offboardModal.open = false" class="px-3 py-1.5 rounded border">Cancel</button>
+        <button type="button" @click="confirmOffboard()" class="px-4 py-1.5 rounded bg-rose-600 text-white font-semibold">Deactivate &amp; Reassign</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
