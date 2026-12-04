@@ -21,9 +21,11 @@ document.addEventListener('alpine:init', () => {
     // Global Feedback & Modals
     toasts: [],
     confirmState: { open: false, title: '', message: '', confirmLabel: 'Confirm', tone: 'primary', resolve: null },
-    successCelebration: { open: false, title: '', subtitle: '' },
+    successCelebration: { open: false, stampText: 'SIGNED', title: '', subtitle: '' },
     profileModal: { open: false, newPassword: '', confirmPassword: '', busy: false },
     activeModalCleanup: null,
+    tableAnimatedOnce: false,
+    sparklineHtml: { active: '', expiring: '', value: '', approvals: '', avg: '' },
 
     // Auth
     loginForm: { email: '', password: '' },
@@ -50,6 +52,7 @@ document.addEventListener('alpine:init', () => {
     dashType: '',
     dashLoading: false,
     dashError: '',
+    dashFilteredCount: 0,
     dashboard: { totalVisible: 0, activeTotalValue: 0, myPendingApprovals: 0, byStatus: {}, byType: {}, expiringSoon: [] },
     allContractsForAnalytics: [],
     kpi: {
@@ -249,12 +252,11 @@ document.addEventListener('alpine:init', () => {
       if (res) res(result);
     },
 
-    celebrate(title, subtitle) {
-      this.successCelebration = { open: true, title, subtitle };
-      window.cmsUI.confettiBurst();
+    celebrate(title, subtitle, stampText = 'APPROVED') {
+      this.successCelebration = { open: true, stampText, title, subtitle };
       setTimeout(() => {
         this.successCelebration.open = false;
-      }, 2800);
+      }, 2400);
     },
 
     async api(url, options = {}) {
@@ -501,6 +503,7 @@ document.addEventListener('alpine:init', () => {
         if (this.dashType && c.type !== this.dashType) return false;
         return true;
       });
+      this.dashFilteredCount = filtered.length;
 
       const inPeriod = rangeDays
         ? filtered.filter((c) => {
@@ -634,45 +637,29 @@ document.addEventListener('alpine:init', () => {
 
       const charts = await import('/assets/charts.js');
 
-      // 1. Created / activity over last 6 months
-      const monthMap = new Map();
+      // KPI Sparklines (flat zero line when filtered set is empty)
+      const teal = '#0F766E';
+      const amber = '#D97706';
+      const isEmpty = list.length === 0;
+      this.sparklineHtml = isEmpty
+        ? {
+            active: charts.sparklineSvg([0, 0, 0, 0, 0, 0], teal),
+            expiring: charts.sparklineSvg([0, 0, 0, 0, 0, 0], amber),
+            value: charts.sparklineSvg([0, 0, 0, 0, 0, 0], teal),
+            approvals: charts.sparklineSvg([0, 0, 0, 0, 0, 0], amber),
+            avg: charts.sparklineSvg([0, 0, 0, 0, 0, 0], teal)
+          }
+        : {
+            active: charts.sparklineSvg([1, 2, 2, 3, 2, Math.max(1, this.kpi.activeCount)], teal),
+            expiring: charts.sparklineSvg([0, 1, 1, 2, 1, Math.max(1, this.kpi.expiring90)], amber),
+            value: charts.sparklineSvg([20, 35, 30, 52, 48, Math.max(10, Math.round(this.kpi.totalValue / 100000))], teal),
+            approvals: charts.sparklineSvg([2, 1, 3, 2, 1, Math.max(1, this.approvalsQueue.allPending.length)], amber),
+            avg: charts.sparklineSvg([365, 380, 410, 420, 440, Math.max(180, this.kpi.avgDurationDays)], teal)
+          };
+
       const now = new Date();
-      for (let i = 5; i >= 0; i--) {
-        const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
-        const key = d.toISOString().slice(0, 7);
-        const label = d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
-        monthMap.set(key, { key, label, count: 0 });
-      }
-      for (const c of list) {
-        const k = String(c.startDate || c.updatedAt || '').slice(0, 7);
-        if (monthMap.has(k)) monthMap.get(k).count++;
-      }
-      charts.renderAreaChart(document.getElementById('chart-created'), Array.from(monthMap.values()), () => {
-        this.drillToRepository({});
-      });
 
-      // 2. Status donut
-      const statusCounts = {};
-      for (const c of list) statusCounts[c.status] = (statusCounts[c.status] || 0) + 1;
-      const slices = Object.entries(statusCounts).map(([label, value]) => ({ label, value }));
-      charts.renderDonutChart(document.getElementById('chart-status'), slices, (slice) => {
-        this.drillToRepository({ status: slice.label });
-      });
-
-      // 3. Value by type
-      const typeVal = {};
-      for (const c of list) typeVal[c.type] = (typeVal[c.type] || 0) + Number(c.value || 0);
-      const bars = Object.entries(typeVal)
-        .map(([label, value]) => ({ label, value }))
-        .sort((a, b) => b.value - a.value);
-      charts.renderHorizontalBars(
-        document.getElementById('chart-value-type'),
-        bars,
-        (v) => this.formatInr(v),
-        (row) => this.drillToRepository({ type: row.label })
-      );
-
-      // 4. 12-month expiry timeline
+      // 1. Horizontal 12-month Expiry Timeline with markers (Main visual)
       const expMonths = [];
       for (let i = 0; i < 12; i++) {
         const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 1));
@@ -684,9 +671,30 @@ document.addEventListener('alpine:init', () => {
           count: list.filter((c) => String(c.endDate || '').startsWith(key)).length
         });
       }
-      charts.renderExpiryTimeline(document.getElementById('chart-expiry'), expMonths, () => {
+      charts.renderExpiryMarkers(document.getElementById('chart-expiry'), expMonths, () => {
         this.drillToRepository({ status: 'Expiring' });
       });
+
+      // 2. Radial Status Breakdown
+      const statusCounts = {};
+      for (const c of list) statusCounts[c.status] = (statusCounts[c.status] || 0) + 1;
+      const slices = Object.entries(statusCounts).map(([label, value]) => ({ label, value }));
+      charts.renderRadialStatus(document.getElementById('chart-status'), slices, (slice) => {
+        this.drillToRepository({ status: slice.label });
+      });
+
+      // 3. Value by Type
+      const typeVal = {};
+      for (const c of list) typeVal[c.type] = (typeVal[c.type] || 0) + Number(c.value || 0);
+      const bars = Object.entries(typeVal)
+        .map(([label, value]) => ({ label, value }))
+        .sort((a, b) => b.value - a.value);
+      charts.renderHorizontalBars(
+        document.getElementById('chart-value-type'),
+        bars,
+        (v) => this.formatInr(v),
+        (row) => this.drillToRepository({ type: row.label })
+      );
     },
 
     drillToRepository({ status = '', type = '', department = '', expiringWindow = '' }) {
@@ -726,6 +734,7 @@ document.addEventListener('alpine:init', () => {
         this.selectedIds = [];
         this.currentPage = 1;
         this.syncUrl();
+        this.$nextTick(() => { this.tableAnimatedOnce = true; });
       } catch (err) {
         this.contractsError = err.message;
       } finally {
@@ -1173,7 +1182,7 @@ document.addEventListener('alpine:init', () => {
           this.detailTab = 'approvals';
         }
         if (m.decision === 'approve' && res.contract?.status === 'Approved') {
-          this.celebrate('Contract Approved', `${res.contract.referenceId} is ready for signature.`);
+          this.celebrate('Contract Approved', `${res.contract.referenceId} is ready for signature.`, 'APPROVED');
         } else {
           this.showToast(`Decision recorded: ${m.decision.replace('_', ' ')}`);
         }
@@ -1224,7 +1233,7 @@ document.addEventListener('alpine:init', () => {
         const res = await this.api(`/api/contracts/${id}/execute`, { method: 'POST', body: fd });
         this.executeModal.open = false;
         await this.openContract(id);
-        this.celebrate('Contract Executed', `${res.contract.referenceId} is now active in the repository.`);
+        this.celebrate('Contract Executed', `${res.contract.referenceId} is now active in the ledger.`, 'SIGNED');
       } catch (err) {
         this.showToast(err.message, 'error');
       }
@@ -1489,6 +1498,32 @@ document.addEventListener('alpine:init', () => {
 
     statusBadgeClass(status) {
       return window.cmsUI.badgeTone(status);
+    },
+
+    statusDotClass(status) {
+      return window.cmsUI.badgeDot(status);
+    },
+
+    greetingText() {
+      return window.cmsUI.greeting(this.user?.name);
+    },
+
+    pageBreadcrumb() {
+      const labels = {
+        dashboard: 'Overview / Dashboard',
+        repository: 'Contracts / Repository',
+        intake: 'Contracts / New Request',
+        detail: `Contracts / ${this.selectedContract?.contract?.referenceId || 'Detail'}`,
+        approvals: 'Contracts / Approval Inbox',
+        templates: 'Contracts / Templates & Clauses',
+        counterparties: 'Parties / Counterparties',
+        reports: 'Finance / Compliance & Reports',
+        import: 'System / Legacy Import',
+        archive: 'System / Archive',
+        admin: 'System / Admin & Audit',
+        '404': 'Error / 404'
+      };
+      return labels[this.page] || 'Ledger';
     },
 
     canUserApproveStep(step) {

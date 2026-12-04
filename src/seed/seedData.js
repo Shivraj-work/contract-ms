@@ -181,6 +181,74 @@ async function seedIfEmpty(storage) {
       contactPhone: '+91-9811044556',
       status: 'Active',
       createdAt: now
+    },
+    {
+      id: 'cp_tatva_security',
+      name: 'Tatva CyberDefense Labs Pvt Ltd',
+      type: 'Vendor',
+      gstin: '27AAACT8821K1Z9',
+      pan: 'AAACT8821K',
+      msmeFlag: true,
+      udyamNumber: 'UDYAM-MH-19-0082341',
+      state: 'Maharashtra',
+      country: 'India',
+      address: 'BKC, Bandra East, Mumbai 400051',
+      contactName: 'Rakesh Nair',
+      contactEmail: 'compliance@tatvasec.in',
+      contactPhone: '+91-9821122334',
+      status: 'Active',
+      createdAt: now
+    },
+    {
+      id: 'cp_indus_energy',
+      name: 'Indus Grid & Facilities Corp',
+      type: 'Vendor',
+      gstin: '33AAACI4412M1Z4',
+      pan: 'AAACI4412M',
+      msmeFlag: false,
+      udyamNumber: '',
+      state: 'Tamil Nadu',
+      country: 'India',
+      address: 'Guindy Industrial Estate, Chennai 600032',
+      contactName: 'Lakshmi Raman',
+      contactEmail: 'contracts@indusgrid.in',
+      contactPhone: '+91-9840033445',
+      status: 'Active',
+      createdAt: now
+    },
+    {
+      id: 'cp_vanguard_realty',
+      name: 'Vanguard TechParks LLP',
+      type: 'Vendor',
+      gstin: '29AABFV9011P1Z1',
+      pan: 'AABFV9011P',
+      msmeFlag: false,
+      udyamNumber: '',
+      state: 'Karnataka',
+      country: 'India',
+      address: 'Outer Ring Road, Bengaluru 560103',
+      contactName: 'Sanjay Hegde',
+      contactEmail: 'leasing@vanguardparks.in',
+      contactPhone: '+91-9900055667',
+      status: 'Active',
+      createdAt: now
+    },
+    {
+      id: 'cp_kaveri_media',
+      name: 'Kaveri Digital & Advisory Pvt Ltd',
+      type: 'Partner',
+      gstin: '24AAACK6120R1Z3',
+      pan: 'AAACK6120R',
+      msmeFlag: true,
+      udyamNumber: 'UDYAM-GJ-01-0019283',
+      state: 'Gujarat',
+      country: 'India',
+      address: 'SG Highway, Ahmedabad 380054',
+      contactName: 'Nidhi Patel',
+      contactEmail: 'deals@kaveriadvisory.in',
+      contactPhone: '+91-9825066778',
+      status: 'Active',
+      createdAt: now
     }
   ];
   for (const cp of counterparties) {
@@ -460,13 +528,89 @@ async function seedIfEmpty(storage) {
       finalVersionId: null,
       archived: false,
       legalHold: false,
-      createdAt: now,
-      updatedAt: now
+      createdAt: addDaysIso(-5) + 'T10:15:00.000Z',
+      updatedAt: addDaysIso(-2) + 'T14:20:00.000Z'
     }
   ];
 
-  // Update sequence counter to match 0004
-  await storage.writeJson('masters/sequence.json', { year: new Date().getFullYear(), counter: 4 });
+  // Expand to 26 diverse contracts across departments, types, statuses, and date windows
+  // Intentionally leaving HR & Management departments, Employment type, and Draft/Terminated/Cancelled statuses EMPTY for blank-state testing.
+  const extraSpecs = [
+    ['cnt_005', 'CMS-2026-0005', 'SOC-2 & ISO 27001 Security Audit Retainer', 'SOW', 'Executed (Active)', 'cp_tatva_security', 1850000, -140, 225, 30, 'IT', 'Standard', 'Maharashtra', 3700, -4, true],
+    ['cnt_006', 'CMS-2026-0006', 'Bengaluru Campus Floor 4 Lease Agreement', 'Lease Agreement', 'Executed (Active)', 'cp_vanguard_realty', 9600000, -240, 490, 90, 'Operations', 'Restricted', 'Karnataka', 19200, -18, false],
+    ['cnt_007', 'CMS-2026-0007', 'Zero-Trust Endpoint SaaS Subscription', 'SaaS Subscription', 'Expiring', 'cp_tatva_security', 3200000, -340, 22, 30, 'IT', 'Standard', 'Maharashtra', 6400, -3, true],
+    ['cnt_008', 'CMS-2026-0008', 'Chennai Data Center Power Backup Agreement', 'Vendor Agreement', 'Expiring', 'cp_indus_energy', 5400000, -310, 52, 30, 'Operations', 'Standard', 'Tamil Nadu', 5400, -12, false],
+    ['cnt_009', 'CMS-2026-0009', 'Enterprise CRM Annual License Renewal', 'SaaS Subscription', 'Expiring', 'cp_infosys_vendor', 4100000, -290, 82, 30, 'Sales', 'Standard', 'Maharashtra', 8200, -6, true],
+    ['cnt_010', 'CMS-2026-0010', 'National Retail Distribution Framework MSA', 'MSA', 'Executed (Active)', 'cp_nova_retail', 8400000, -180, 185, 45, 'Sales', 'Standard', 'Delhi', 8400, -22, false],
+    ['cnt_011', 'CMS-2026-0011', 'West Zone Cold-Chain Fleet Expansion', 'Vendor Agreement', 'In Approval', 'cp_bharat_logistics', 6200000, 10, 375, 60, 'Procurement', 'Standard', 'Karnataka', 0, -1, false],
+    ['cnt_012', 'CMS-2026-0012', 'Treasury FX & Payment Gateway Integration', 'MSA', 'Approved', 'cp_kaveri_media', 2900000, 5, 370, 30, 'Finance', 'Restricted', 'Gujarat', 0, -5, true],
+    ['cnt_013', 'CMS-2026-0013', 'Annual Penetration Testing & VAPT SOW', 'SOW', 'Sent for Signature', 'cp_tatva_security', 950000, 2, 367, 30, 'IT', 'Standard', 'Maharashtra', 0, -2, false],
+    ['cnt_014', 'CMS-2026-0014', 'Digital Brand & Performance Advisory MSA', 'MSA', 'Executed (Active)', 'cp_kaveri_media', 2750000, -65, 300, 30, 'Sales', 'Standard', 'Gujarat', 4125, -40, false],
+    ['cnt_015', 'CMS-2026-0015', 'Solar Rooftop PPA — Chennai Warehouse', 'Vendor Agreement', 'Executed (Active)', 'cp_indus_energy', 7200000, -210, 520, 60, 'Operations', 'Standard', 'Tamil Nadu', 7200, -55, false],
+    ['cnt_016', 'CMS-2026-0016', 'GST Reconciliation & Tax Automation SaaS', 'SaaS Subscription', 'In Review and Negotiation', 'cp_kaveri_media', 1450000, 14, 379, 30, 'Finance', 'Standard', 'Gujarat', 0, -4, false],
+    ['cnt_017', 'CMS-2026-0017', 'Pune Disaster Recovery Rack Colocation', 'Lease Agreement', 'Expiring', 'cp_vanguard_realty', 3800000, -350, 14, 30, 'IT', 'Standard', 'Maharashtra', 7600, -1, false],
+    ['cnt_018', 'CMS-2026-0018', 'Automated Procurement Portal Implementation', 'SOW', 'In Approval', 'cp_infosys_vendor', 3600000, 12, 192, 30, 'Procurement', 'Standard', 'Maharashtra', 0, -2, true],
+    ['cnt_019', 'CMS-2026-0019', 'Statutory Compliance & Legal Research Suite', 'SaaS Subscription', 'Executed (Active)', 'cp_tatva_security', 820000, -45, 320, 30, 'Legal', 'Standard', 'Maharashtra', 1640, -15, false],
+    ['cnt_020', 'CMS-2026-0020', 'APAC Channel Partner Mutual NDA', 'NDA', 'Approved', 'cp_kaveri_media', 0, 3, 733, 30, 'Sales', 'Standard', 'Gujarat', 0, -3, false],
+    ['cnt_021', 'CMS-2026-0021', 'Supply Chain Packaging Material Blanket PO', 'Vendor Agreement', 'In Drafting', 'cp_bharat_logistics', 4800000, 20, 385, 45, 'Procurement', 'Standard', 'Karnataka', 0, -7, false],
+    ['cnt_022', 'CMS-2026-0022', 'Cloud Observability & APM Annual Plan', 'SaaS Subscription', 'Request Submitted', 'cp_infosys_vendor', 2100000, 25, 390, 30, 'IT', 'Standard', 'Maharashtra', 0, -1, false],
+    ['cnt_023', 'CMS-2026-0023', 'Statutory Audit & Internal Controls Advisory', 'MSA', 'Request Submitted', 'cp_kaveri_media', 1600000, 30, 395, 30, 'Finance', 'Restricted', 'Gujarat', 0, -2, false],
+    ['cnt_024', 'CMS-2026-0024', 'Legacy Data Archival & E-Discovery SOW', 'SOW', 'In Drafting', 'cp_tatva_security', 1150000, 18, 200, 30, 'Legal', 'Standard', 'Maharashtra', 0, -9, true],
+    ['cnt_025', 'CMS-2026-0025', 'FY25 Express Parcel Delivery Contract', 'Vendor Agreement', 'Expired', 'cp_bharat_logistics', 2950000, -400, -35, 30, 'Procurement', 'Standard', 'Karnataka', 2950, -35, false],
+    ['cnt_026', 'CMS-2026-0026', 'Enterprise Analytics Platform Phase 1 SOW', 'SOW', 'Renewed', 'cp_nova_retail', 5100000, -395, -30, 30, 'Operations', 'Standard', 'Delhi', 5100, -30, false]
+  ];
+
+  for (const [id, ref, title, type, status, cpId, val, startOff, endOff, noticeDays, dept, conf, state, stampAmt, updOff, pii] of extraSpecs) {
+    const startDate = addDaysIso(startOff);
+    const endDate = addDaysIso(endOff);
+    const isExec = ['Executed (Active)', 'Expiring', 'Expired', 'Renewed'].includes(status);
+    const hasLocked = isExec || ['In Approval', 'Approved', 'Sent for Signature'].includes(status);
+    sampleContracts.push({
+      id,
+      referenceId: ref,
+      title,
+      type,
+      status,
+      counterpartyId: cpId,
+      value: val,
+      currency: 'INR',
+      startDate,
+      endDate,
+      renewalType: status === 'Expiring' ? 'Auto-renew' : 'Fixed',
+      renewalTermMonths: status === 'Expiring' ? 12 : 0,
+      noticePeriodDays: noticeDays,
+      noticeDeadlineDate: computeNoticeDeadline(endDate, noticeDays),
+      ownerId: 'usr_legal',
+      requesterId: 'usr_requester',
+      department: dept,
+      entity: dept === 'Operations' ? 'Apex Cloud Services India LLP' : 'Apex Technologies Pvt Ltd',
+      confidentiality: conf,
+      confidentialUsers: conf === 'Confidential' ? ['usr_legal', 'usr_requester'] : [],
+      governingLaw: 'Laws of India',
+      jurisdiction: state,
+      arbitrationSeat: state === 'Karnataka' ? 'Bengaluru' : state === 'Tamil Nadu' ? 'Chennai' : state === 'Delhi' ? 'New Delhi' : state === 'Gujarat' ? 'Ahmedabad' : 'Mumbai',
+      stampApplicable: val === 0 ? 'Exempt' : 'Applicable',
+      stampDetails: isExec && stampAmt > 0 ? { state, amount: stampAmt, certificateNumber: `IN-${state.slice(0,2).toUpperCase()}${Math.abs(startOff)}9821`, stampDate: startDate } : null,
+      stampExemptionReason: val === 0 ? 'Non-monetary mutual agreement' : '',
+      executionDate: isExec ? startDate : '',
+      effectiveDate: isExec ? startDate : '',
+      internalSignatory: isExec ? 'Priya Nair (Head of Legal)' : '',
+      counterpartySignatory: isExec ? 'Authorized Signatory' : '',
+      signingMode: isExec ? 'eSign' : '',
+      personalDataFlag: pii,
+      dpaAttached: pii,
+      description: `${title} governed under Indian contract law for ${dept}.`,
+      finalVersionId: hasLocked ? `ver_${id}_1` : null,
+      signedVersionId: isExec ? `ver_${id}_1` : null,
+      archived: false,
+      legalHold: false,
+      createdAt: addDaysIso(Math.min(updOff - 5, -1)) + 'T09:00:00.000Z',
+      updatedAt: addDaysIso(updOff) + 'T11:30:00.000Z'
+    });
+  }
+
+  // Update sequence counter to match 0026
+  await storage.writeJson('masters/sequence.json', { year: new Date().getFullYear(), counter: 26 });
 
   for (const c of sampleContracts) {
     await storage.writeJson(`contracts/${c.id}/contract.json`, c);
@@ -510,18 +654,18 @@ async function seedIfEmpty(storage) {
       }
     ]);
 
-    if (c.id === 'cnt_002') {
+    if (c.id === 'cnt_002' || c.id === 'cnt_011' || c.id === 'cnt_018') {
       await storage.writeJson(`contracts/${c.id}/approvals.json`, {
         activeRun: {
-          id: 'aprun_seed_2',
-          ruleId: 'wf_high_value',
-          ruleName: 'High Value (> ₹1 Crore)',
+          id: `aprun_seed_${c.id}`,
+          ruleId: c.value > 10000000 ? 'wf_high_value' : 'wf_mid_value',
+          ruleName: c.value > 10000000 ? 'High Value (> ₹1 Crore)' : 'Mid Value (₹10 Lakh – ₹1 Crore)',
           startedBy: 'usr_legal',
           startedAt: now,
           status: 'In Progress',
           steps: [
             {
-              id: 'step_seed_1',
+              id: `step_seed_${c.id}_1`,
               stepOrder: 1,
               mode: 'sequential',
               label: 'Legal Review',
@@ -536,7 +680,7 @@ async function seedIfEmpty(storage) {
               decidedAt: now
             },
             {
-              id: 'step_seed_2',
+              id: `step_seed_${c.id}_2`,
               stepOrder: 2,
               mode: 'sequential',
               label: 'Finance Head Approval',
@@ -552,7 +696,7 @@ async function seedIfEmpty(storage) {
               decidedAt: null
             },
             {
-              id: 'step_seed_3',
+              id: `step_seed_${c.id}_3`,
               stepOrder: 3,
               mode: 'sequential',
               label: 'CFO Sign-off',

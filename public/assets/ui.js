@@ -1,4 +1,4 @@
-// Shared UI helpers: theme, confirm dialog, focus trap, count-up, confetti celebration, badges
+// Shared Ledger UI helpers: theme, badge tones with leading dots, focus trap, count-up
 (function () {
   const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -12,42 +12,50 @@
       document.documentElement.classList.toggle('dark', isDark);
       try {
         localStorage.setItem('cms-theme', isDark ? 'dark' : 'light');
-      } catch {
-        // ignore storage restrictions
-      }
+      } catch {}
       return isDark ? 'dark' : 'light';
     },
 
     badgeTone(status) {
       const s = String(status || '');
       const map = {
-        'Draft': 'bg-slate-100 text-slate-700 ring-slate-300/70 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
-        'Request Submitted': 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800',
-        'In Drafting': 'bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-800',
-        'In Review and Negotiation': 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800',
-        'In Approval': 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-800',
-        'Approved': 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800',
-        'Sent for Signature': 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800',
-        'Executed (Active)': 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800',
-        'Expiring': 'bg-amber-50 text-amber-800 ring-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-700',
-        'Renewed': 'bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-800',
-        'Expired': 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800',
-        'Terminated': 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800',
-        'Rejected': 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800',
-        'Cancelled': 'bg-slate-100 text-slate-600 ring-slate-300/70 dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-700',
-        'Archived': 'bg-slate-100 text-slate-600 ring-slate-300/70 dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-700'
+        'Draft': 'bg-sky-50 text-sky-800 ring-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800/70',
+        'Request Submitted': 'bg-sky-50 text-sky-800 ring-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800/70',
+        'In Drafting': 'bg-brand-50 text-brand-700 ring-brand-200/80 dark:bg-brand-950/70 dark:text-brand-300 dark:ring-brand-800/70',
+        'In Review and Negotiation': 'bg-amber-50 text-amber-800 ring-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/70',
+        'In Approval': 'bg-amber-50 text-amber-800 ring-amber-300/80 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-700/70',
+        'Approved': 'bg-emerald-50 text-emerald-800 ring-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/70',
+        'Sent for Signature': 'bg-brand-50 text-brand-700 ring-brand-200/80 dark:bg-brand-950/70 dark:text-brand-300 dark:ring-brand-800/70',
+        'Executed (Active)': 'bg-emerald-50 text-emerald-800 ring-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/70',
+        'Expiring': 'bg-amber-50 text-amber-900 ring-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-700',
+        'Renewed': 'bg-brand-50 text-brand-700 ring-brand-200/80 dark:bg-brand-950/70 dark:text-brand-300 dark:ring-brand-800/70',
+        'Expired': 'bg-rose-50 text-rose-800 ring-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800/70',
+        'Terminated': 'bg-rose-50 text-rose-800 ring-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800/70',
+        'Rejected': 'bg-rose-50 text-rose-800 ring-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800/70',
+        'Cancelled': 'bg-stone-100 text-stone-700 ring-stone-300/80 dark:bg-stone-900 dark:text-stone-400 dark:ring-stone-700',
+        'Archived': 'bg-stone-100 text-stone-700 ring-stone-300/80 dark:bg-stone-900 dark:text-stone-400 dark:ring-stone-700'
       };
-      return map[s] || map['Draft'];
+      return map[s] || map['Cancelled'];
+    },
+
+    badgeDot(status) {
+      const s = String(status || '');
+      if (['Executed (Active)', 'Approved'].includes(s)) return 'bg-emerald-600 dark:bg-emerald-400';
+      if (['Expiring', 'In Review and Negotiation', 'In Approval'].includes(s)) return 'bg-amber-600 dark:bg-amber-400';
+      if (['Expired', 'Terminated', 'Rejected'].includes(s)) return 'bg-rose-600 dark:bg-rose-400';
+      if (['Draft', 'Request Submitted'].includes(s)) return 'bg-sky-600 dark:bg-sky-400';
+      if (['In Drafting', 'Sent for Signature', 'Renewed'].includes(s)) return 'bg-brand-600 dark:bg-brand-400';
+      return 'bg-stone-500';
     },
 
     toneClass(tone) {
       const tones = {
-        gray: 'bg-slate-100 text-slate-700 ring-slate-300/70 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
-        green: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800',
-        red: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800',
-        amber: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800',
-        blue: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800',
-        purple: 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-800'
+        gray: 'bg-stone-100 text-stone-700 ring-stone-300/80 dark:bg-stone-900 dark:text-stone-300 dark:ring-stone-700',
+        green: 'bg-emerald-50 text-emerald-800 ring-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/70',
+        red: 'bg-rose-50 text-rose-800 ring-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800/70',
+        amber: 'bg-amber-50 text-amber-800 ring-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/70',
+        blue: 'bg-sky-50 text-sky-800 ring-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800/70',
+        brand: 'bg-brand-50 text-brand-700 ring-brand-200/80 dark:bg-brand-950/70 dark:text-brand-300 dark:ring-brand-800/70'
       };
       return tones[tone] || tones.gray;
     },
@@ -71,7 +79,14 @@
         .join('') || '?';
     },
 
-    countUp(targetVal, onUpdate, durationMs = 700) {
+    greeting(name) {
+      const hr = new Date().getHours();
+      const first = String(name || 'there').trim().split(/\s+/)[0];
+      const part = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+      return `${part}, ${first}`;
+    },
+
+    countUp(targetVal, onUpdate, durationMs = 550) {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const target = Number(targetVal || 0);
       if (reduced || target === 0) {
@@ -125,31 +140,6 @@
           prevFocused.focus();
         }
       };
-    },
-
-    confettiBurst() {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const colors = ['#4f46e5', '#10b981', '#f59e0b', '#0ea5e9', '#8b5cf6'];
-      const container = document.createElement('div');
-      container.setAttribute('aria-hidden', 'true');
-      container.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:100;overflow:hidden;';
-      document.body.appendChild(container);
-
-      for (let i = 0; i < 32; i++) {
-        const p = document.createElement('span');
-        const angle = (Math.PI * 2 * i) / 32 + (Math.random() - 0.5) * 0.3;
-        const dist = 80 + Math.random() * 140;
-        const dx = Math.cos(angle) * dist;
-        const dy = Math.sin(angle) * dist - 40;
-        const size = 6 + Math.random() * 5;
-        p.style.cssText = `position:absolute;left:50%;top:42%;width:${size}px;height:${size}px;border-radius:2px;background:${colors[i % colors.length]};transform:translate(-50%,-50%);transition:transform 0.85s cubic-bezier(0.2,0.8,0.2,1),opacity 0.85s ease-out;`;
-        container.appendChild(p);
-        requestAnimationFrame(() => {
-          p.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${Math.random() * 360}deg)`;
-          p.style.opacity = '0';
-        });
-      }
-      setTimeout(() => container.remove(), 950);
     }
   };
 })();
