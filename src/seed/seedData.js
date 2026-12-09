@@ -533,7 +533,7 @@ async function seedIfEmpty(storage) {
     }
   ];
 
-  // Expand to 26 diverse contracts across departments, types, statuses, and date windows
+  // Expand to 36 diverse contracts across departments, types, statuses, and date windows (7d, 30d, 90d, 1y, >1y)
   // Intentionally leaving HR & Management departments, Employment type, and Draft/Terminated/Cancelled statuses EMPTY for blank-state testing.
   const extraSpecs = [
     ['cnt_005', 'CMS-2026-0005', 'SOC-2 & ISO 27001 Security Audit Retainer', 'SOW', 'Executed (Active)', 'cp_tatva_security', 1850000, -140, 225, 30, 'IT', 'Standard', 'Maharashtra', 3700, -4, true],
@@ -552,12 +552,23 @@ async function seedIfEmpty(storage) {
     ['cnt_018', 'CMS-2026-0018', 'Automated Procurement Portal Implementation', 'SOW', 'In Approval', 'cp_infosys_vendor', 3600000, 12, 192, 30, 'Procurement', 'Standard', 'Maharashtra', 0, -2, true],
     ['cnt_019', 'CMS-2026-0019', 'Statutory Compliance & Legal Research Suite', 'SaaS Subscription', 'Executed (Active)', 'cp_tatva_security', 820000, -45, 320, 30, 'Legal', 'Standard', 'Maharashtra', 1640, -15, false],
     ['cnt_020', 'CMS-2026-0020', 'APAC Channel Partner Mutual NDA', 'NDA', 'Approved', 'cp_kaveri_media', 0, 3, 733, 30, 'Sales', 'Standard', 'Gujarat', 0, -3, false],
-    ['cnt_021', 'CMS-2026-0021', 'Supply Chain Packaging Material Blanket PO', 'Vendor Agreement', 'In Drafting', 'cp_bharat_logistics', 4800000, 20, 385, 45, 'Procurement', 'Standard', 'Karnataka', 0, -7, false],
+    ['cnt_021', 'CMS-2026-0021', 'Supply Chain Packaging Material Blanket PO', 'Vendor Agreement', 'In Drafting', 'cp_bharat_logistics', 4800000, 20, 385, 45, 'Procurement', 'Standard', 'Karnataka', 0, -16, false],
     ['cnt_022', 'CMS-2026-0022', 'Cloud Observability & APM Annual Plan', 'SaaS Subscription', 'Request Submitted', 'cp_infosys_vendor', 2100000, 25, 390, 30, 'IT', 'Standard', 'Maharashtra', 0, -1, false],
-    ['cnt_023', 'CMS-2026-0023', 'Statutory Audit & Internal Controls Advisory', 'MSA', 'Request Submitted', 'cp_kaveri_media', 1600000, 30, 395, 30, 'Finance', 'Restricted', 'Gujarat', 0, -2, false],
-    ['cnt_024', 'CMS-2026-0024', 'Legacy Data Archival & E-Discovery SOW', 'SOW', 'In Drafting', 'cp_tatva_security', 1150000, 18, 200, 30, 'Legal', 'Standard', 'Maharashtra', 0, -9, true],
-    ['cnt_025', 'CMS-2026-0025', 'FY25 Express Parcel Delivery Contract', 'Vendor Agreement', 'Expired', 'cp_bharat_logistics', 2950000, -400, -35, 30, 'Procurement', 'Standard', 'Karnataka', 2950, -35, false],
-    ['cnt_026', 'CMS-2026-0026', 'Enterprise Analytics Platform Phase 1 SOW', 'SOW', 'Renewed', 'cp_nova_retail', 5100000, -395, -30, 30, 'Operations', 'Standard', 'Delhi', 5100, -30, false]
+    ['cnt_023', 'CMS-2026-0023', 'Statutory Audit & Internal Controls Advisory', 'MSA', 'Request Submitted', 'cp_kaveri_media', 1600000, 30, 395, 30, 'Finance', 'Restricted', 'Gujarat', 0, -12, false],
+    ['cnt_024', 'CMS-2026-0024', 'Legacy Data Archival & E-Discovery SOW', 'SOW', 'In Drafting', 'cp_tatva_security', 1150000, 18, 200, 30, 'Legal', 'Standard', 'Maharashtra', 0, -48, true],
+    ['cnt_025', 'CMS-2026-0025', 'FY25 Express Parcel Delivery Contract', 'Vendor Agreement', 'Expired', 'cp_bharat_logistics', 2950000, -400, -35, 30, 'Procurement', 'Standard', 'Karnataka', 2950, -68, false],
+    ['cnt_026', 'CMS-2026-0026', 'Enterprise Analytics Platform Phase 1 SOW', 'SOW', 'Renewed', 'cp_nova_retail', 5100000, -395, -30, 30, 'Operations', 'Standard', 'Delhi', 5100, -80, false],
+    // 10 more contracts spread across 90d, 1y, and >1y for distinct date-range filter amounts
+    ['cnt_027', 'CMS-2026-0027', 'Mumbai Corporate Office Fit-out & Lease', 'Lease Agreement', 'Executed (Active)', 'cp_vanguard_realty', 12400000, -150, 580, 90, 'Operations', 'Restricted', 'Maharashtra', 24800, -125, false],
+    ['cnt_028', 'CMS-2026-0028', 'ERP Financials & GST Compliance Rollout', 'MSA', 'Executed (Active)', 'cp_infosys_vendor', 6800000, -190, 175, 45, 'Finance', 'Standard', 'Maharashtra', 13600, -160, true],
+    ['cnt_029', 'CMS-2026-0029', 'South India Warehouse Automation SOW', 'SOW', 'Executed (Active)', 'cp_bharat_logistics', 4350000, -220, 145, 30, 'Procurement', 'Standard', 'Karnataka', 4350, -210, false],
+    ['cnt_030', 'CMS-2026-0030', 'Enterprise Identity & SSO Platform License', 'SaaS Subscription', 'Executed (Active)', 'cp_tatva_security', 1950000, -260, 105, 30, 'IT', 'Standard', 'Maharashtra', 3900, -245, true],
+    ['cnt_031', 'CMS-2026-0031', 'Global Channel Reseller Master Agreement', 'MSA', 'Executed (Active)', 'cp_nova_retail', 11200000, -310, 420, 60, 'Sales', 'Standard', 'Delhi', 11200, -295, false],
+    ['cnt_032', 'CMS-2026-0032', 'Multi-State Power & Cooling AMC', 'Vendor Agreement', 'Expiring', 'cp_indus_energy', 3450000, -330, 38, 30, 'Operations', 'Standard', 'Tamil Nadu', 3450, -320, false],
+    ['cnt_033', 'CMS-2026-0033', 'Outside IP Counsel Retainer Agreement', 'MSA', 'Executed (Active)', 'cp_kaveri_media', 1800000, -410, 320, 60, 'Legal', 'Confidential', 'Gujarat', 2700, -390, false],
+    ['cnt_034', 'CMS-2026-0034', 'Primary Cold-Storage Hub Multi-Year Lease', 'Lease Agreement', 'Executed (Active)', 'cp_vanguard_realty', 15800000, -450, 645, 90, 'Procurement', 'Restricted', 'Karnataka', 31600, -420, false],
+    ['cnt_035', 'CMS-2026-0035', 'Core Banking & Treasury Connectivity MSA', 'MSA', 'Executed (Active)', 'cp_infosys_vendor', 9200000, -480, 250, 60, 'Finance', 'Confidential', 'Maharashtra', 18400, -445, true],
+    ['cnt_036', 'CMS-2026-0036', 'Legacy Co-Location Facility Agreement', 'Vendor Agreement', 'Expired', 'cp_indus_energy', 2250000, -520, -110, 30, 'IT', 'Standard', 'Tamil Nadu', 2250, -460, false]
   ];
 
   for (const [id, ref, title, type, status, cpId, val, startOff, endOff, noticeDays, dept, conf, state, stampAmt, updOff, pii] of extraSpecs) {
@@ -609,8 +620,8 @@ async function seedIfEmpty(storage) {
     });
   }
 
-  // Update sequence counter to match 0026
-  await storage.writeJson('masters/sequence.json', { year: new Date().getFullYear(), counter: 26 });
+  // Update sequence counter to match 0036
+  await storage.writeJson('masters/sequence.json', { year: new Date().getFullYear(), counter: 36 });
 
   for (const c of sampleContracts) {
     await storage.writeJson(`contracts/${c.id}/contract.json`, c);

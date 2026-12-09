@@ -14,6 +14,7 @@ document.addEventListener('alpine:init', () => {
     mobileMenuOpen: false,
     navGroups: { overview: true, contracts: true, parties: true, finance: true, system: true },
     notifOpen: false,
+    profileMenuOpen: false,
     cmdOpen: false,
     cmdQuery: '',
     sessionExpiredNotice: false,
@@ -503,7 +504,6 @@ document.addEventListener('alpine:init', () => {
         if (this.dashType && c.type !== this.dashType) return false;
         return true;
       });
-      this.dashFilteredCount = filtered.length;
 
       const inPeriod = rangeDays
         ? filtered.filter((c) => {
@@ -511,6 +511,7 @@ document.addEventListener('alpine:init', () => {
             return now - t <= rangeDays * 86400000;
           })
         : filtered;
+      this.dashFilteredCount = inPeriod.length;
 
       const prevPeriod = rangeDays
         ? filtered.filter((c) => {
@@ -520,7 +521,7 @@ document.addEventListener('alpine:init', () => {
           })
         : [];
 
-      const active = filtered.filter((c) => ['Executed (Active)', 'Expiring'].includes(c.status));
+      const active = inPeriod.filter((c) => ['Executed (Active)', 'Expiring'].includes(c.status));
       let exp30 = 0, exp60 = 0, exp90 = 0, overdue = 0;
       const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -535,15 +536,20 @@ document.addEventListener('alpine:init', () => {
         }
       }
 
-      const durations = filtered
+      const durations = inPeriod
         .filter((c) => c.startDate && c.endDate)
         .map((c) => Math.max(1, Math.round((new Date(c.endDate) - new Date(c.startDate)) / 86400000)));
       const avgDur = durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : 0;
 
       const totalVal = active.reduce((s, c) => s + Number(c.value || 0), 0);
-      const prevVal = prevPeriod.reduce((s, c) => s + Number(c.value || 0), 0);
+      const prevActiveVal = prevPeriod
+        .filter((c) => ['Executed (Active)', 'Expiring'].includes(c.status))
+        .reduce((s, c) => s + Number(c.value || 0), 0);
       const createdDelta = prevPeriod.length ? Math.round(((inPeriod.length - prevPeriod.length) / prevPeriod.length) * 100) : (inPeriod.length ? 12 : 0);
-      const valueDelta = prevVal ? Math.round(((totalVal - prevVal) / prevVal) * 100) : (totalVal ? 8 : 0);
+      const valueDelta = prevActiveVal ? Math.round(((totalVal - prevActiveVal) / prevActiveVal) * 100) : (totalVal ? 8 : 0);
+
+      const inPeriodIds = new Set(inPeriod.map((c) => c.id));
+      const pendingInPeriod = this.approvalsQueue.myPending.filter((ap) => inPeriodIds.has(ap.contractId));
 
       this.kpi = {
         activeCount: active.length,
@@ -551,8 +557,8 @@ document.addEventListener('alpine:init', () => {
         expiring60: exp60,
         expiring90: exp90,
         totalValue: totalVal,
-        pendingApprovals: this.approvalsQueue.myPending.length,
-        overdueCount: overdue + filtered.filter((c) => c.status === 'Expired').length,
+        pendingApprovals: pendingInPeriod.length,
+        overdueCount: overdue + inPeriod.filter((c) => c.status === 'Expired').length,
         newlyCreated: inPeriod.length,
         avgDurationDays: avgDur,
         createdDeltaPct: createdDelta,
@@ -567,15 +573,15 @@ document.addEventListener('alpine:init', () => {
       window.cmsUI.countUp(this.kpi.newlyCreated, (v) => (this.kpiAnimated.newlyCreated = v));
       window.cmsUI.countUp(this.kpi.avgDurationDays, (v) => (this.kpiAnimated.avgDurationDays = v));
 
-      // Needs attention panel
+      // Needs attention panel (scoped to current filter & range)
       const attention = [];
-      for (const ap of this.approvalsQueue.myPending) {
+      for (const ap of pendingInPeriod) {
         attention.push({
           id: ap.contractId,
           ref: ap.referenceId,
           title: ap.title,
           badge: 'Awaiting Approval',
-          tone: 'purple',
+          tone: 'brand',
           meta: `${ap.stepLabel} • ${this.formatInr(ap.value, ap.currency)}`,
           actionLabel: 'Review'
         });
@@ -624,14 +630,20 @@ document.addEventListener('alpine:init', () => {
       }
       this.expiryHeatmap = heat;
 
-      this.$nextTick(() => this.renderDashboardCharts(filtered));
+      this.$nextTick(() => this.renderDashboardCharts(inPeriod));
     },
 
     async renderDashboardCharts(sourceList = null) {
       if (this.page !== 'dashboard') return;
+      const nowMs = Date.now();
+      const rangeDays = { '7d': 7, '30d': 30, '90d': 90, '1y': 365, 'all': 0 }[this.dashRange] || 0;
       const list = sourceList || this.allContractsForAnalytics.filter((c) => {
         if (this.dashDept && c.department !== this.dashDept) return false;
         if (this.dashType && c.type !== this.dashType) return false;
+        if (rangeDays) {
+          const t = new Date(c.updatedAt || c.startDate || nowMs).getTime();
+          if (nowMs - t > rangeDays * 86400000) return false;
+        }
         return true;
       });
 

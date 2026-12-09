@@ -36,7 +36,7 @@ export function sparklineSvg(values, color = '#0F766E') {
     const y = h - 3 - ((v - min) / span) * (h - 6);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   });
-  return `<svg viewBox="0 0 ${w} ${h}" class="w-[72px] h-6 overflow-visible" aria-hidden="true">
+  return `<svg viewBox="0 0 ${w} ${h}" class="w-12 h-5 shrink-0 overflow-visible" aria-hidden="true">
     <polyline fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${coords.join(' ')}" />
   </svg>`;
 }
